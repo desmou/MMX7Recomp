@@ -4,10 +4,9 @@
 #
 #   build_game.sh <tree> [<disc.iso>] [--explore]
 #
-# The game's three vector programs are built from the disc's boot program (mmx7_vectors.py), so there is no test run.
-# --explore      also play the opening and the first room headless first, as the build did before, recording any vector
-#                program or entry point that is still missing (for maintainers; about 12 minutes). --no-explore, the
-#                default, is still accepted.
+# The game's vector programs are built from the disc's boot program (mmx7_vectors.py), so there is no test run.
+# --explore      also play the opening and the intro stage headless first, recording any vector program or entry point
+#                that is still missing (for maintainers; about 5 minutes). --no-explore, the default, is still accepted.
 #
 # Between the tools' own output it prints "progress <0-1> <step>" lines, as the MMX8 and Contra launchers expect.
 set -euo pipefail
@@ -43,41 +42,30 @@ mkdir -p "$game"
 [ -e "$image" ] || { echo "No disc image: give one, or place it at $tree/$game/disc.iso"; exit 1; }
 "$py" -I "$here/check_disc.py" "$image"
 
-# Entry points the translator cannot find by reading the program alone. They are addresses only; the code at them comes
-# from the player's disc.
+# Entry points the translator cannot find by reading the program alone: the program's global constructors, which its start-up
+# code calls through a table at 0x45EBE0. They are addresses only; the code at them comes from the player's disc.
 touch "$game/entries.txt"
 sort -u "$here/mmx7-entries.txt" "$game/entries.txt" | tr -d '\r' | grep -v '^$' > "$game/entries.new" || true
 mv -f "$game/entries.new" "$game/entries.txt"
 
-# In widescreen the boot screens are shown 4:3: the game folder's hud.txt says how few 3D shapes make a 2D screen (mmx7-hud.txt).
-tr -d '\r' < "$here/mmx7-hud.txt" > "$game/hud.txt"
-# The button prompts setting draws the game's button icons as another controller's: buttons.txt names them (mmx7-buttons.txt).
-tr -d '\r' < "$here/mmx7-buttons.txt" > "$game/buttons.txt"
-# The code overlay the game loads from DATA/OVER0.BD2 at 0x2E7000 (mmx7_overlay.py).
-"$py" -I "$here/mmx7_overlay.py" "$image" "$game"
 # The vector programs, from the boot program on the disc (mmx7_vectors.py, mmx7-vu-layouts.txt).
 "$py" -I "$here/mmx7_vectors.py" "$image" "$game"
 
 say 0.16 "Fetching the graphics and window libraries"
 bash scripts/setup.sh --native-only
 
-# With --explore, a test run skips the opening film, picks New Game (the title's cursor starts on Load Game, so Up first) and
-# Normal Mode, skips the intro film, talks through the Family Program Room scene and walks about the first room, recording the
-# vector programs and entry points it meets. Start is not pressed in gameplay: it opens the Serum menu.
-# In 16:9 the camera's horizontal projection is scaled by 3/4, so the 3D shows more at the sides (mmx7-widescreen.txt). Both
-# halves of the interlaced picture are drawn at the same height, and the game's motion blur follows the player's setting
-# (mmx7-picture.txt). The right stick turns the camera around what it looks at (mmx7-camera.txt).
-options=(--native-only --toggles "$here/mmx7-widescreen.txt" --toggles "$here/mmx7-picture.txt" --toggles "$here/mmx7-camera.txt")
-frames=10000
+# With --explore, a test run waits through the opening film and the attract scenes to the title (about frame 9700), presses
+# Start and Game Start, skips the new game's film and narration with Start, then plays the intro stage: right (and up, which
+# is forward where the camera is behind the player), shooting and jumping. Start is not pressed in play: it opens the status
+# screen.
+options=(--native-only)
+frames=30000
 if [ "$explore" = 1 ]; then
   rm -rf "$game/shots"
-  options+=(--frames "$frames" --press 1300:start --press 1360:start --press 1420:start --press 1700:up --press 1760:cross
-            --press 2000:cross --press 2090:cross --press 2180:cross --press 2600:start --press 2720:start)
-  for ((f = 2800; f < 5000; f += 90)); do options+=(--press "$f:cross"); done
-  for ((f = 5000; f < frames; f += 400)); do
-    options+=(--press "$f:up:150" --press "$((f + 160)):left:40" --press "$((f + 210)):cross" --press "$((f + 260)):up:100"
-              --press "$((f + 370)):right:20")
-  done
+  options+=(--frames "$frames" --press 9700:start --press 9900:cross --press 10400:start --press 10700:start)
+  for ((f = 11000; f < frames; f += 120)); do options+=(--press "$f:up+right:110"); done
+  for ((f = 11005; f < frames; f += 10)); do options+=(--press "$f:square"); done
+  for ((f = 11030; f < frames; f += 50)); do options+=(--press "$f:cross:25"); done
 else
   options+=(--no-explore)
 fi
