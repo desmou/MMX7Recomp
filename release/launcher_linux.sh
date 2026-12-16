@@ -184,7 +184,6 @@ setting() {
     --stick-deadzone) [[ "$value" =~ ^[0-9]+$ ]] && set_key stick_deadzone "$value" ;;
     --button-prompts) set_key button_prompts "$value" ;;
     --motion-blur) case "$value" in on|off) set_key motion_blur "$value" ;; *) return 1 ;; esac ;;
-    --free-camera) case "$value" in on|off) set_key free_camera "$value" ;; *) return 1 ;; esac ;;
     --hdr|--hdr-paper-white|--hdr-peak) echo "HDR is not available on Linux: $1 is ignored." ;;
     *) return 1 ;;
   esac
@@ -241,7 +240,7 @@ play() {
     case "$arg" in
       --fullscreen) window=--fullscreen ;;
       --window|--windowed) window=--window ;;
-      --scale=*|--fps=*|--aspect=*|--look=*|--sharp-2d=*|--vsync=*|--fps-counter=*|--stick-deadzone=*|--button-prompts=*|--motion-blur=*|--free-camera=*|--hdr*=*)
+      --scale=*|--fps=*|--aspect=*|--look=*|--sharp-2d=*|--vsync=*|--fps-counter=*|--stick-deadzone=*|--button-prompts=*|--motion-blur=*|--hdr*=*)
         setting "$arg" || { echo "unknown setting $arg (see recomplauncher.json for the choices)" >&2; exit 2; } ;;
       *) args+=("$arg") ;;
     esac

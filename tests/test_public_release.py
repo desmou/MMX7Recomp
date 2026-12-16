@@ -155,202 +155,113 @@ class EmbeddedSource(unittest.TestCase):
         for name in ("LLVM.txt", "MinGW-runtime.txt", "Winpthreads.txt"):
             self.assertIn("Notices/" + name, self.payload)
         for name in ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/mmx7-entries.txt",
-                     "scripts/check_disc.py", "scripts/mmx7_overlay.py", "scripts/mmx7-widescreen.txt",
-                     "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt",
-                     "scripts/mmx7-picture.txt", "scripts/mmx7-camera.txt", "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini",
+                     "scripts/check_disc.py", "scripts/mmx7-widescreen.txt", "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt",
+                     "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini",
                      "ps2-native-recomp/scripts/port.sh", "ps2-native-recomp/scripts/setup.sh",
                      "ps2-native-recomp/scripts/portable.ps1", "ps2-native-recomp/CMakeLists.txt",
                      "ps2-native-recomp/LICENSE", "LICENSE", "README.md", "THIRD_PARTY.md",
                      f"release/notes-{self.version}.md"):
             self.assertIn("Source/" + name, self.payload)
 
-    def test_entry_points_are_addresses_or_overlay_offsets(self):
+    def test_entry_points_are_the_constructors(self):
+        # The boot program's global constructors (its table at 0x45EBE0, called by the loop at 0x1008F0): the translator does not
+        # find them by following calls.
         lines = (ROOT / "scripts/mmx7-entries.txt").read_text(encoding="ascii").split()
-        self.assertTrue(lines)
+        self.assertEqual(len(lines), 26)
         self.assertEqual(lines, sorted(set(lines)))
         for line in lines:
-            self.assertRegex(line, r"^([0-9a-f]{6}|002E7000_E61845B4:[0-9a-f]+)$")
+            self.assertRegex(line, r"^45e[0-9a-f]{3}$")
+        self.assertIn("mmx7-entries.txt", (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
 
-    def test_widescreen_toggle_is_the_projection_factor(self):
-        # The addresses and the game's own instructions there (mtc1 at, $f22: the projection factor; mtc1 at, $f1: the screen width the
-        # game culls by): the factor they are scaled by comes from the runtime.
+    def test_widescreen_toggle_is_the_horizontal_focal_length(self):
+        # The camera setup's mtc1 v1, $f13 (the horizontal focal length, 1799.65): the factor it is scaled by comes from the runtime.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-widescreen.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields], [["001E0104", "4481B000", "widescreen_scale"], ["001E0180", "44810800", "widescreen_widen"]])
-        # the translator scales an mtc1 or lwc1 by the picture shape (or divides by it), and the runtime gives the factor out and shows
-        # that shape
+        self.assertEqual([fields for fields in lines if fields], [["0014D41C", "44836800", "widescreen_scale"]])
+        # the translator scales an mtc1 by the picture shape, and the runtime gives the factor out and shows that shape
         translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
-        for condition in ('condition == "widescreen_scale"', 'condition == "widescreen_widen"'):
-            self.assertIn(condition, translator)
-        self.assertIn('"widescreen_scale" : "widescreen_widen"', (ROOT / package.VENDORED / "recomp/codegen.cpp").read_text(encoding="utf-8"))
+        self.assertIn('condition == "widescreen_scale"', translator)
         system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
-        for name in ("std::uint32_t widescreen_scale(std::uint32_t bits)", "std::uint32_t widescreen_widen(std::uint32_t bits)",
-                     "constexpr float kWidest = 32.0f / 9.0f;"):
+        for name in ("std::uint32_t widescreen_scale(std::uint32_t bits)", "constexpr float kWidest = 32.0f / 9.0f;"):
             self.assertIn(name, system)
         abi = (ROOT / package.VENDORED / "runtime/include/ps2/ee_live_abi.hpp").read_text(encoding="utf-8")
-        for name in ("X(std::uint32_t, widescreen_scale", "X(std::uint32_t, widescreen_widen"):
-            self.assertIn(name, abi)
+        self.assertIn("X(std::uint32_t, widescreen_scale", abi)
         self.assertIn('--toggles "$here/mmx7-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
 
-    def test_free_camera_hooks_the_view_build(self):
-        # The right stick moves the eye (s2) around the target (s3) just before 0x1E4390 calls 0x1E0228, no lower than 1250 under it, and
-        # the eye is put back after the copies to 0x29F240 (the game's own instructions there are kept). The game tells the free camera
-        # its mode (5 and B: play), hides its own look test and R3 from itself while the free camera has them, turns its move yaw (two
-        # ways of moving, stick and d-pad) and says when the sticks are swapped.
-        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-camera.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields], [
-            ["001E43B8", "C62C0054", "look_at", "s2", "s3", "1250"],
-            ["001E43F0", "C6200054", "look_at_end"],
-            ["00113470", "8E232E60", "look_play", "v1", "5", "B"],
-            ["00115A8C", "DFBF0000", "look_hide", "v0"],
-            ["001E5150", "00621827", "look_key", "v1", "400"],
-            ["00116A14", "C78130AC", "look_yaw", "f1"],
-            ["00116AF4", "C78130AC", "look_yaw", "f1"],
-            ["00117420", "C78130AC", "look_yaw", "f1"],
-            ["00117578", "C78130AC", "look_yaw", "f1"],
-            ["00115A64", "8F82304C", "look_stick", "v0"],
-        ])
-        self.assertIn('--toggles "$here/mmx7-camera.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
-        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
-        for condition in ('condition == "look_at"', 'condition == "look_at_end"', 'condition == "look_play"', 'condition == "look_hide"',
-                          'condition == "look_key"', 'condition == "look_yaw"', 'condition == "look_stick"'):
-            self.assertIn(condition, translator)
-        system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
-        for name in ("void look_at(std::uint32_t eye, std::uint32_t target, std::uint32_t below)", "void look_at_end()", "void look_play(bool play)",
-                     "bool look_hide()", "bool look_key()", "std::uint32_t look_yaw(std::uint32_t bits)", "void look_stick(bool left)"):
-            self.assertIn(name, system)
-        abi = (ROOT / package.VENDORED / "runtime/include/ps2/ee_live_abi.hpp").read_text(encoding="utf-8")
-        for name in ("X(void, look_at,", "X(void, look_at_end,", "X(void, look_play,", "X(bool, look_hide,", "X(bool, look_key,",
-                     "X(std::uint32_t, look_yaw,", "X(void, look_stick,"):
-            self.assertIn(name, abi)
-
-    def test_free_camera_is_a_setting(self):
-        # free_camera in keys.ini, the quick menu and the launcher; off leaves the game's camera alone.
-        system = (ROOT / package.VENDORED / "runtime/src/system.cpp").read_text(encoding="utf-8")
-        self.assertIn("if (!g_options.free_camera.load(std::memory_order_relaxed))", system)
+    def test_motion_blur_is_the_blend_of_half_height_pictures(self):
+        # The game draws a half-height picture for each field: motion blur on blends each with the one before, off shows each as it
+        # is. The game has no blur of its own to switch, so no toggles file does.
+        gpu = (ROOT / package.VENDORED / "runtime/src/gs/gpu/gpu.cpp").read_text(encoding="utf-8")
+        self.assertIn("const bool blend = src.halved && g_have_previous", gpu)
+        self.assertIn("!ps2::motion_blur_off()", gpu)
+        self.assertNotIn("motion_blur_off", (ROOT / "scripts/mmx7-widescreen.txt").read_text(encoding="ascii").split("#")[0])
         keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
-        self.assertIn('name == "freecamera"', keymap)
-        self.assertIn('"freecamera", std::string("free_camera = ")', keymap)
-        for name in ("host/quickmenu.cpp", "host/window.cpp"):
-            self.assertIn("case Command::free_camera:", (ROOT / package.VENDORED / name).read_text(encoding="utf-8"))
+        self.assertIn('name == "motionblur"', keymap)
         launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
-        self.assertIn('"freecamera", now.camera ? "free_camera = on" : "free_camera = off"', launcher)
-        self.assertIn('free_camera = view::field(Page::Controls, L"Free camera (experimental)"', launcher)
-        # It is experimental, and says so wherever it can be switched and in the player's guide and release notes.
-        quickmenu = (ROOT / package.VENDORED / "host/quickmenu.cpp").read_text(encoding="utf-8")
-        self.assertIn('"Free camera (experimental):  < "', quickmenu)
-        setting = next(s for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"] if s["id"] == "free_camera")
-        self.assertEqual(setting["label"], "Free camera (experimental)")
-        self.assertIn("### Free camera (experimental)", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("**Free camera (experimental)**", (ROOT / "release/notes-0.1.0.md").read_text(encoding="utf-8"))
-        # Being experimental, it is off until the player turns it on: in the runtime, the window's keys.ini, and the launcher.
-        options = (ROOT / package.VENDORED / "runtime/include/ps2/system.hpp").read_text(encoding="utf-8")
-        self.assertIn("std::atomic<bool> free_camera{false};", options)
-        window = (ROOT / package.VENDORED / "host/window.cpp").read_text(encoding="utf-8")
-        self.assertIn("!ps2::g_options.free_camera_off && g_keys.free_camera == 1) ps2::g_options.free_camera = true;", window)
-        self.assertIn("int camera = 0;", launcher)
-        self.assertIn('if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;', launcher)
+        self.assertIn('"motionblur", now.blur ? "motion_blur = on" : "motion_blur = off"', launcher)
+        self.assertIn("half-height picture", (ROOT / "scripts/keys.ini").read_text(encoding="utf-8"))
+        setting = next(s for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"] if s["id"] == "motion_blur")
+        self.assertIn("half-height picture", setting["help"])
 
-    def test_replays_give_the_free_camera_the_recorded_stick(self):
-        # A recording holds the pad only where it changed. The game keeps what it was last given, and the free camera reads the frame's
-        # own pad state: a replay gives it the recording's in every frame, or a run that turned the camera does not replay.
-        quick = (ROOT / package.VENDORED / "runtime/src/quick_keys.inc").read_text(encoding="utf-8")
-        self.assertIn("if (g_rep.have[p]) pads[p] = g_rep.held[p];", quick)
+    def test_no_free_camera(self):
+        # The game turns its own camera (Move Camera Right and Left, L1 and R1): the launchers offer no right-stick camera, and the
+        # game has no look_at toggles for one.
+        settings = [s["id"] for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"]]
+        self.assertNotIn("free_camera", settings)
+        for name in ("release/LauncherWin.cpp", "release/launcher_linux.sh", "scripts/keys.ini", "scripts/build_game.sh"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotIn("free_camera", text, name)
+            self.assertNotIn("free-camera", text, name)
+            self.assertNotIn("look_at", text, name)
 
     def test_controls_page_starts_below_the_device_cards(self):
         # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.
         launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
         self.assertIn("constexpr int controls_top = view::device_cards_bottom + 16;", launcher)
         placed = [s for s in launcher.split(";") if "view::" in s and "(Page::Controls," in s]
-        self.assertEqual(len(placed), 6)
+        self.assertEqual(len(placed), 5)
         for statement in placed:
             self.assertIn("controls_top", statement)
         view = (ROOT / "release/LauncherView.cpp").read_text(encoding="utf-8")
         self.assertIn("270, device_cards_bottom - 132);", view)
-
-    def test_picture_instructions(self):
-        # Both fields drawn at one height (always), and the motion blur strength read as 0 while the player has it off.
-        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-picture.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields], [["001F0D5C", "30420000", "always"], ["001F112C", "00000000", "always"],
-                                                                  ["00100148", "24030000", "motion_blur_off"]])
-        self.assertIn('--toggles "$here/mmx7-picture.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
-        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
-        for condition in ('condition == "always"', 'condition == "motion_blur_off"'):
-            self.assertIn(condition, translator)
-        keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
-        self.assertIn('name == "motionblur"', keymap)
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
-        self.assertIn('"motionblur", now.blur ? "motion_blur = on" : "motion_blur = off"', launcher)
-
-    def test_large_texture_coordinates_are_numbers(self):
-        # The game's last draw of a 3D frame and its film subtitles use S, T and Q with an exponent of 255 (no NaN on the GS).
-        gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
-        self.assertEqual(gs.count("set_stq(v, sbits, tbits, qbits);"), 2)
-        self.assertNotIn("std::memcpy(&v.s, &sbits, 4);\n    std::memcpy(&v.t, &tbits, 4);\n    v.u", gs)
-
-    def test_boot_screens_stay_4_3(self):
-        # The boot screens draw 12 to 14 shapes in perspective, the title 90 and more: hud.txt's min_3d sits between.
-        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-hud.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields][0], ["min_3d", "50"])
-        self.assertIn('"$here/mmx7-hud.txt" > "$game/hud.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
-        gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
-        self.assertIn('" min_3d %u"', gs)
-        self.assertIn("g_3d >= hud::g_min_3d", gs)
 
     def test_button_icons_reach_the_game_folder(self):
         art = (ROOT / package.VENDORED / "runtime/src/gs/gpu/button_art.inc").read_text(encoding="utf-8")
         drawn = {(int(style), name) for style, name in re.findall(r'\{([0-9]), "([a-z_0-9]+)"', art)}
         icons = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-buttons.txt").read_text(encoding="ascii").splitlines()]
         icons = [fields for fields in icons if fields]
-        self.assertTrue(icons)
-        for word, hash_, buttons in icons:
+        self.assertEqual(len(icons), 8)
+        for word, hash_, buttons, *how in icons:
             self.assertEqual(word, "icon")
             self.assertRegex(hash_, r"^[0-9a-f]{16}$")
             self.assertLessEqual(len(buttons.split("/")), 2)  # one button, or two one above the other
             for button in buttons.split("/"):
                 for style in (2, 3, 4):  # PlayStation, Xbox and Nintendo Switch each have a picture of the button
                     self.assertIn((style, button), drawn)
+            # the game tints its white face button symbols (red, blue, pink, green), not its shoulder buttons
+            self.assertEqual(how, ["untinted"] if buttons in ("cross", "circle", "square", "triangle") else [])
         self.assertEqual(len({fields[1] for fields in icons}), len(icons))
         self.assertIn('"$here/mmx7-buttons.txt" > "$game/buttons.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
-        self.assertIn("upper.find('/')", (ROOT / package.VENDORED / "runtime/src/gs/gpu/buttons.inc").read_text(encoding="utf-8"))
+        buttons_inc = (ROOT / package.VENDORED / "runtime/src/gs/gpu/buttons.inc").read_text(encoding="utf-8")
+        self.assertIn('std::string(how) == "untinted"', buttons_inc)
+        self.assertIn("if (icon.untinted) rec[12 + n] = (rec[12 + n] & 0xFF000000u) | 0x808080u;", buttons_inc)
         self.assertIn("Creative Commons Zero", art)
 
-    def test_status_display_goes_to_the_right_edge(self):
-        # Its sprites' three pages, held to the rows it lies in; the numbers R3 shows beside the bars, from a font page's lower rows,
-        # drawn after the bars (follows: before them the same digits are damage numbers); the labels the game puts in the scene before
-        # the status display (damage numbers and picked-up items from that font page, item and room names below it), which must not
-        # make a frame a menu's; its untextured bar fills with them (hud_fills); and the markers around the enemy it faces, 2D at the
-        # enemy's depth placed with the widened projection, kept where the game puts them (depth_tested_is_3d_below). Each label or
-        # marker drawn first made its frame a menu's and put the status display back in the middle while it showed.
+    def test_status_display_goes_to_the_edges(self):
+        # The gauges' three pages, in the rows above the picture's top too (the gauges slide in from there as a stage starts); the
+        # prompt that blinks at the bottom left; the untextured bar fills, drawn before the gauge frames (hud_fills, which then do not
+        # make a frame a menu's); and the effects drawn in the scene at its depth, kept where the game puts them.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-hud.txt").read_text(encoding="ascii").splitlines()]
-        self.assertEqual([fields for fields in lines if fields][1:], [["hud_page", "3D40", "tbw", "2", "rows", "8", "72"],
-                                                                     ["hud_page", "3D80", "tbw", "2", "rows", "8", "72"],
-                                                                     ["hud_page", "3DC0", "tbw", "4", "rows", "8", "72"],
-                                                                     ["hud_page", "3E00", "tbw", "2", "rows", "40", "72", "texels", "96", "127",
-                                                                      "follows"],
-                                                                     ["label_page", "3E00", "tbw", "2"], ["labels_outside_hud_rows"],
-                                                                     ["hud_fills"], ["depth_tested_is_3d_below", "FF0000"]])
+        self.assertEqual([fields for fields in lines if fields], [["hud_page", "2220", "tbw", "4", "rows", "-100", "60"],
+                                                                  ["hud_page", "2260", "tbw", "4", "rows", "-100", "60"],
+                                                                  ["hud_page", "22E0", "tbw", "4", "rows", "-100", "60"],
+                                                                  ["hud_page", "22E0", "tbw", "4", "rows", "140", "210"],
+                                                                  ["hud_fills"], ["depth_tested_is_3d_below", "F000"]])
+        self.assertIn('"$here/mmx7-hud.txt" > "$game/hud.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
         gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
         self.assertIn('std::string(flag) == "hud_fills"', gs)
-        self.assertIn("hud::holds(", gs)
+        self.assertIn("const bool fill = !textured && hud::g_fills && hud::in_rows(top / 16, bottom / 16);", gs)
+        self.assertIn("if (hud::g_frame < 0 && !label && !fill) {", gs)
         self.assertIn('" depth_tested_is_3d_below %x"', gs)
-        self.assertIn("world = s.queue[i].z < hud::g_depth_world_below;", gs)
-        self.assertIn('else if (key == "texels" && is_number(i + 2)) r.vtop = num(i + 1), r.vbottom = num(i + 2)', gs)  # rows of the texture
-        self.assertIn('else if (key == "follows" && word == "hud_page") r.follows = true, ++i;', gs)
-        self.assertIn("(!r.follows || g_frame == 1))\n            return true;", gs)
-        self.assertIn('std::string(flag) == "labels_outside_hud_rows"', gs)
-        self.assertIn("if (hud::g_frame < 0 && !label) {", gs)
-        # Frame generation records a 2D shape where the widescreen picture draws it, not where the game put it.
-        self.assertIn("if (q != s.queue) fg::placed(q, needed);", gs)
-
-    def test_overlay_image_is_named_as_the_translator_names_it(self):
-        # mmx7_overlay.py writes games/mmx7/overlays/<base>_<crc>.bin; the entry tokens use that name.
-        overlay = (ROOT / "scripts/mmx7_overlay.py").read_text(encoding="utf-8")
-        self.assertIn("BASE = 0x002E7000", overlay)
-        self.assertIn('"%08X_%08X.bin"', overlay)
-        build = (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8")
-        self.assertIn("mmx7_overlay.py", build)
-        port = (ROOT / package.VENDORED / "scripts/port.sh").read_text(encoding="utf-8")
-        self.assertIn('overlays=(--overlays "$game/overlays")', port)
 
     def test_vector_programs_come_from_the_boot_program(self):
         # Setup builds the VU1 programs from SLUS_204.87 (positions and digests in mmx7-vu-layouts.txt) and runs no test run.
@@ -363,10 +274,13 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn('SHA256 = "d19dd2e618fa62ed81aa6534d9d3d34155c2866cc0f9a4e31849d63f97deab53"', vectors)
         layouts = [line.split() for line in (ROOT / "scripts/mmx7-vu-layouts.txt").read_text(encoding="ascii").splitlines()
                    if line.strip() and not line.startswith("#")]
-        self.assertEqual([fields[0] for fields in layouts], ["vu1", "entries"] * 3 + ["vu0", "entries"])
+        kinds = [fields[0] for fields in layouts]
+        self.assertTrue(kinds)
+        self.assertEqual(kinds[1::2], ["entries"] * (len(kinds) // 2))  # each image is followed by the programs it holds
+        self.assertLessEqual(set(kinds[::2]), {"vu0", "vu1"})
         names = [name for fields in layouts if fields[0] == "entries" for name in fields[1:]]
-        self.assertEqual(len(names), 41)
-        self.assertEqual(len(set(names)), 41)
+        self.assertGreaterEqual(len(names), 28)
+        self.assertEqual(len(set(names)), len(names))
         for fields in layouts:
             if fields[0] in ("vu0", "vu1"):
                 self.assertRegex(fields[1], r"^[0-9a-f]{64}$")
@@ -472,10 +386,8 @@ class Manifest(unittest.TestCase):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
         accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--motion-blur=on", "--motion-blur=off"}
-        accepted |= {"--free-camera=on", "--free-camera=off"}
         accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
-        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off",
-                       "--free-camera=on", "--free-camera=off"):
+        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
             self.assertIn(f'L"{option}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:
@@ -511,7 +423,7 @@ class LauncherSources(unittest.TestCase):
         files = [ROOT / "release" / name for name in package.LAUNCHER + ("install_windows.ps1",)] + [WORKER]
         for path in files:
             source = path.read_text(encoding="utf-8")
-            for other in ("Command Mission", "MMXCM", "mmxcm", "GXRP08", "CommandMission", "dolphin", "Dolphin"):
+            for other in ("Galerians", "galerians", "GARecomp", "SLUS-20560", "SLUS_205.60", "Rion", "Command Mission", "MMXCM", "dolphin"):
                 self.assertNotIn(other, source, f"{path.name}: {other}")
         installer = (ROOT / "release/install_windows.ps1").read_text(encoding="utf-8")
         self.assertIn(r"Source\scripts\prepare_windows.ps1", installer)

@@ -22,8 +22,8 @@
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/48772a28d32648f2/SLUS-20487/ready",
-      "{data}/Installations/48772a28d32648f2/SLUS-20487/games/mmx7/disc.iso"
+      "{data}/Installations/dc6e062fbeefad54/SLUS-20487/ready",
+      "{data}/Installations/dc6e062fbeefad54/SLUS-20487/games/mmx7/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"],
@@ -123,11 +123,11 @@
       "id": "motion_blur",
       "label": "Motion blur",
       "group": "Display",
-      "help": "On is the game's own look: in its 3D scenes each picture is laid over the last one at half strength, which leaves a fading trail behind whatever moves. Off leaves the trail out, so whatever moves stays sharp. F1 switches it during play.",
+      "help": "Mega Man X7 draws a half-height picture for each half of an interlaced TV picture. On, the default, blends each with the one before, as a TV showed them, for the steadiest picture. Off shows each as it is, so whatever moves stays sharp. F1 switches it during play.",
       "in": "args",
       "choices": [
         {"label": "In-game setting", "args": []},
-        {"label": "On (the game's own)", "args": ["--motion-blur=on"]},
+        {"label": "On (blended, as on a TV)", "args": ["--motion-blur=on"]},
         {"label": "Off (sharp motion)", "args": ["--motion-blur=off"]}
       ]
     },
@@ -252,18 +252,6 @@
         {"label": "20%", "args": ["--stick-deadzone=20"]},
         {"label": "25%", "args": ["--stick-deadzone=25"]},
         {"label": "30%", "args": ["--stick-deadzone=30"]}
-      ]
-    },
-    {
-      "id": "free_camera",
-      "label": "Free camera (experimental)",
-      "group": "Controls",
-      "help": "Experimental. On lets the right stick turn the camera while you have control, and moving follows it; R3 puts the game's camera back. Off, the default, keeps the game's own camera and its first-person look on the right stick. F1 switches it during play.",
-      "in": "args",
-      "choices": [
-        {"label": "In-game setting", "args": []},
-        {"label": "Off (the game's camera)", "args": ["--free-camera=off"]},
-        {"label": "On (right stick)", "args": ["--free-camera=on"]}
       ]
     }
   ],

@@ -34,7 +34,7 @@ fs::path source, data, user, root, region, previous, log_path, previous_installa
 bool portable, standalone, managed;
 HWND main_window, status, action, log_button, rebuild, choose_disc, check_update;
 HWND window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, keys_button, saves_button, rebuild_game;
-HWND vsync, fps_counter, dead_zone, hdr, hdr_paper, hdr_peak, button_prompts, motion_blur, free_camera;
+HWND vsync, fps_counter, dead_zone, hdr, hdr_paper, hdr_peak, button_prompts, motion_blur;
 HWND change_folder, alternate_disc, automatic_updates;
 HWND display_hint, game_hint, controls_hint;
 HMENU options;
@@ -235,7 +235,6 @@ struct Settings {
     int hdr = 0, paper = 0, peak = 600;                       // HDR (off, on), its paper white (nits, 0: Windows'), its highlights (nits, 0: not raised)
     int prompts = 0;                                          // the game's button icons: automatic, original, PlayStation, Xbox, Nintendo Switch
     int blur = 1;                                             // motion blur: 1 on (the game's own), 0 off
-    int camera = 0;                                           // the right stick's free camera (experimental): 1 on, 0 off (the default)
     bool operator==(const Settings&) const = default;
 };
 const char* const look_words[] = {"crisp", "crisp_edges", "soft", "soft_edges", "sharp", "sharp_edges"};
@@ -338,8 +337,6 @@ Settings parse_settings(const std::string& text) {
     if (prompts == "nintendo" || prompts == "nintendoswitch") s.prompts = 4;
     auto blur = line_value(text, "motionblur");
     if (blur == "off" || blur == "0" || blur == "no") s.blur = 0;
-    auto camera = line_value(text, "freecamera");
-    if (camera == "on" || camera == "1" || camera == "yes") s.camera = 1;
     return s;
 }
 std::string settings_text(std::string text, const Settings& was, const Settings& now) {
@@ -358,7 +355,6 @@ std::string settings_text(std::string text, const Settings& was, const Settings&
     if (now.peak != was.peak) text = with_line(text, "hdrpeak", "hdr_peak = " + (now.peak ? std::to_string(now.peak) : std::string("off")));
     if (now.prompts != was.prompts) text = with_line(text, "buttonprompts", std::string("button_prompts = ") + prompt_words[now.prompts]);
     if (now.blur != was.blur) text = with_line(text, "motionblur", now.blur ? "motion_blur = on" : "motion_blur = off");
-    if (now.camera != was.camera) text = with_line(text, "freecamera", now.camera ? "free_camera = on" : "free_camera = off");
     return text;
 }
 // A first start picks the resolution that fills this PC's screen, and made pictures only on a screen that refreshes
@@ -541,7 +537,6 @@ int managed_play(const std::vector<std::wstring>& args) {
         } else if (arg.starts_with(L"--button-prompts=")) {
             for (int n = 0; n < 5; ++n) if (word(arg, 17) == prompt_words[n]) { settings.prompts = n; known = true; }
         } else if (arg == L"--motion-blur=on" || arg == L"--motion-blur=off") { settings.blur = arg == L"--motion-blur=on"; known = true; }
-        else if (arg == L"--free-camera=on" || arg == L"--free-camera=off") { settings.camera = arg == L"--free-camera=on"; known = true; }
         if (!known) throw std::runtime_error("Unsupported Play option. Review your RecompLauncher launch options.");
     }
     if (settings != was) save_settings(settings);
@@ -597,12 +592,11 @@ void read_settings() {
     SendMessageW(hdr_peak, CB_SETCURSEL, index_of(hdr_peak, s.peak), 0);
     SendMessageW(button_prompts, CB_SETCURSEL, index_of(button_prompts, s.prompts), 0);
     SendMessageW(motion_blur, CB_SETCURSEL, index_of(motion_blur, s.blur), 0);
-    SendMessageW(free_camera, CB_SETCURSEL, index_of(free_camera, s.camera), 0);
 }
 void store_settings() {
     Settings s{selected(resolution), selected(frame_rate), selected(picture_look), selected(sharp_2d), selected(aspect_ratio),
                selected(vsync), selected(fps_counter), selected(dead_zone), selected(hdr), selected(hdr_paper), selected(hdr_peak),
-               selected(button_prompts), selected(motion_blur), selected(free_camera)};
+               selected(button_prompts), selected(motion_blur)};
     save_settings(s);
 }
 
@@ -631,14 +625,14 @@ void refresh(const wchar_t* message = nullptr) {
     EnableMenuItem(options, 107, MF_BYCOMMAND | (idle && !managed ? MF_ENABLED : MF_GRAYED));
     CheckMenuItem(options, 105, MF_BYCOMMAND | (updates::automatic() ? MF_CHECKED : MF_UNCHECKED));
     for (auto control : {window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, vsync, fps_counter, dead_zone, hdr, hdr_paper,
-                         hdr_peak, button_prompts, motion_blur, free_camera})
+                         hdr_peak, button_prompts, motion_blur})
         EnableWindow(control, idle && !standalone);
     EnableWindow(log_button, !log_path.empty());
     EnableWindow(keys_button, idle && !standalone);
     EnableWindow(saves_button, !standalone);
     SetWindowTextW(display_hint, standalone ? L"Graphics settings unlock after disc setup."
-        : L"Widescreen and Ultrawide (up to 32:9) show more of each room; text, menus and the status display keep their "
-          L"shape. Motion blur off keeps motion sharp.");
+        : L"Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their "
+          L"shape. Motion blur off shows each of the game's half-height pictures as it is.");
     SetWindowTextW(game_hint, standalone ? L"Game settings unlock after disc setup." : L"");
     SetWindowTextW(controls_hint, standalone ? L"Complete disc setup to edit your keys."
                                              : L"Or during play: F1, then Keys.");
@@ -770,7 +764,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(vsync, 1, L"On (waits for the screen)");
             item(vsync, 2, L"Off (tearing allowed)");
             motion_blur = view::field(Page::Display, L"Motion blur", 128, 402);
-            item(motion_blur, 1, L"On (the game's own)");
+            item(motion_blur, 1, L"On (blended, as on a TV)");
             item(motion_blur, 0, L"Off (sharp motion)");
             display_hint = view::label(Page::Display, L"", 376, 446, 562, 44);
 
@@ -823,15 +817,12 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(button_prompts, 2, L"PlayStation");
             item(button_prompts, 3, L"Xbox");
             item(button_prompts, 4, L"Nintendo Switch");
-            free_camera = view::field(Page::Controls, L"Free camera (experimental)", 129, controls_top + 90);
-            item(free_camera, 0, L"Off (the game's camera)");
-            item(free_camera, 1, L"On (right stick turns the camera)");
             view::label(Page::Controls,
                         L"A controller works as soon as it is plugged in. Edit keys opens keys.ini, where each button "
                         L"of the game's controller has its keys and mouse buttons.",
-                        376, controls_top + 137, 562, 42);
-            keys_button = view::button(Page::Controls, L"Edit keys…", 108, 375, controls_top + 187, 240, 40);
-            controls_hint = view::label(Page::Controls, L"", 632, controls_top + 197, 306, 24);
+                        376, controls_top + 92, 562, 42);
+            keys_button = view::button(Page::Controls, L"Edit keys…", 108, 375, controls_top + 142, 240, 40);
+            controls_hint = view::label(Page::Controls, L"", 632, controls_top + 152, 306, 24);
 
             change_folder = view::button(Page::Build, L"Choose installation folder…", 107, 375, 140, 270, 38);
             alternate_disc = view::button(Page::Build, L"Set up from disc…", 151, 653, 140, 285, 38);
