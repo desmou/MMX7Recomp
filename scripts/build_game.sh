@@ -48,6 +48,9 @@ touch "$game/entries.txt"
 sort -u "$here/mmx7-entries.txt" "$game/entries.txt" | tr -d '\r' | grep -v '^$' > "$game/entries.new" || true
 mv -f "$game/entries.new" "$game/entries.txt"
 
+# In widescreen the status display goes to the sides of the screen: the game folder's hud.txt names its texture pages
+# (mmx7-hud.txt).
+tr -d '\r' < "$here/mmx7-hud.txt" > "$game/hud.txt"
 # The vector programs, from the boot program on the disc (mmx7_vectors.py, mmx7-vu-layouts.txt).
 "$py" -I "$here/mmx7_vectors.py" "$image" "$game"
 
@@ -58,7 +61,8 @@ bash scripts/setup.sh --native-only
 # Start and Game Start, skips the new game's film and narration with Start, then plays the intro stage: right (and up, which
 # is forward where the camera is behind the player), shooting and jumping. Start is not pressed in play: it opens the status
 # screen.
-options=(--native-only)
+# In 16:9 the camera's horizontal focal length is scaled by 3/4, so the 3D shows more at the sides (mmx7-widescreen.txt).
+options=(--native-only --toggles "$here/mmx7-widescreen.txt")
 frames=30000
 if [ "$explore" = 1 ]; then
   rm -rf "$game/shots"

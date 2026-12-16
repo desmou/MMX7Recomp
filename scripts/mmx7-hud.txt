@@ -1,0 +1,27 @@
+# The status display of Mega Man X7 (USA, SLUS-20487) in widescreen. The setup copies this file to games/mmx7/hud.txt
+# (runtime/src/gs/gs.cpp, wide2d).
+#
+# hud_page <page> [tbw <width>] [rows <top> <bottom>]: a texture page (TBP, hex) the game draws status pieces from, read with
+# that buffer width (in units of 64 texels), for pieces within those rows of the 224-line picture (rows above 0 lie above the
+# screen: the gauge slides in from there as a stage starts). In widescreen each piece goes to its side of the screen, the
+# same distance from the edge as in 4:3. A frame counts as play when its first 2D piece is one of these.
+#
+# In play, side view and 3D alike, the game draws the status display from three pages (4 bits a texel, read 256 wide), all
+# in the top rows: the player's gauge frame at the top left, the character's face and the lives beside it, and the panel at
+# the top right that shows the character's mark and whether the stage is in 2D or 3D. The same page as the panel names a
+# full-screen untextured sprite the game draws first (edge to edge, never moved): the rows keep it out.
+hud_page 2220 tbw 4 rows -100 60
+hud_page 2260 tbw 4 rows -100 60
+hud_page 22E0 tbw 4 rows -100 60
+# The prompt that blinks at the bottom left while the other character can be called in (the character-switch button), from the
+# panel's page: it goes to the left edge. Drawn first in its frames, it would otherwise make them a menu's, and the whole status
+# display would jump to the middle with each blink.
+hud_page 22E0 tbw 4 rows 140 210
+# The life and weapon energy bars are untextured strips inside the gauge frame, drawn before it: they go to the edge with it.
+hud_fills
+# All of the game's 2D in play is drawn with a depth test. The status display and its bar fills lie at the very front (depth
+# FFFE); the effects the game draws in the scene as flat pictures (a shield around the player, shots, sparks) lie at the
+# scene's own depth (9FE for the shield), placed by the game with its widened projection: those belong to the 3D and keep
+# their place. (Narrowed, they slid a quarter closer to the middle than the character they belong to; and the shield, drawn
+# before the status display, made each frame with it a menu's.)
+depth_tested_is_3d_below F000

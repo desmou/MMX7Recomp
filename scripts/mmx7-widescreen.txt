@@ -1,0 +1,10 @@
+# Widescreen for Mega Man X7 (USA, SLUS-20487): an instruction the translation scales by the picture shape.
+# ADDRESS WORD widescreen_scale: WORD is the game's own mtc1 there; while the picture is wider than 4:3 the float it moves is
+# multiplied by 4:3 over the shape: 3/4 in 16:9, down to 3/8 in 32:9 (ultrawide fills the window's shape).
+#
+# The camera setup at 0014D3A0 builds 1799.65 (lui v0, 0x44E0 at 0014D3E4, then ori 0xF4C0) and moves it into $f13 for the
+# projection it sets up at 00102EF8: the horizontal focal length, 1049.67 ($f14) being the vertical one. Made smaller, the 3D
+# view shows more at the sides instead of being stretched. In 16:9 this is nemesis2000's "Widescreen 16:9" in PCSX2's community
+# patch collection (SLUS-20487_3EDA6DE7.pnach, lui v0, 0x44A8 there: 1351.65, 0.751 of the original), as a factor
+# (THIRD_PARTY.md).
+0014D41C 44836800 widescreen_scale  # mtc1 v1, $f13
