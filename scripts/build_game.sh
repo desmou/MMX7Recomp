@@ -51,6 +51,8 @@ mv -f "$game/entries.new" "$game/entries.txt"
 # In widescreen the status display goes to the sides of the screen: the game folder's hud.txt names its texture pages
 # (mmx7-hud.txt).
 tr -d '\r' < "$here/mmx7-hud.txt" > "$game/hud.txt"
+# The button prompts setting draws the game's button icons as another controller's: buttons.txt names them (mmx7-buttons.txt).
+tr -d '\r' < "$here/mmx7-buttons.txt" > "$game/buttons.txt"
 # The vector programs, from the boot program on the disc (mmx7_vectors.py, mmx7-vu-layouts.txt).
 "$py" -I "$here/mmx7_vectors.py" "$image" "$game"
 

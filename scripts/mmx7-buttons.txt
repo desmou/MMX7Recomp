@@ -1,0 +1,16 @@
+# The button icons of Mega Man X7 (USA), for the button prompts setting (keys.ini button_prompts, quick menu F1).
+# Copied to the game folder as buttons.txt. A line is   icon <hash> <button>   : the hash of the icon's texel indices
+# (PS2_ICON_SURVEY writes them, with a picture of each), then the button it shows: cross, circle, square, triangle,
+# l1, r1, l2, r2, l3, r3, start, select, dpad. "untinted" after it: the game colours the icon with its vertex colour (the face
+# buttons are white symbols drawn red, blue, pink and green), so the other controller's picture, which has its own colours, is
+# drawn with a neutral one.
+
+# The icons (17 x 17) of Options > Button Settings, from one texture page (1D40), 16 texels apart.
+icon aa0ac171b2c4a92d circle untinted
+icon 1422bf91f07c6c8d square untinted
+icon 05e72b7f6a47b463 cross untinted
+icon 69653fd45e5bd2bb triangle untinted
+icon c49a4cbcff47bc59 l1
+icon 2a839cc7cb6008c7 l2
+icon fb6d9f412e7e28a7 r1
+icon eb7296077c54ff79 r2
