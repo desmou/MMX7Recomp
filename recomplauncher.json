@@ -1,0 +1,275 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Mega Man X7 Recomp",
+  "repo": "desmou/MMX7Recomp",
+  "system": {"windows": {"version": "10", "graphics": {"d3d12": "12"}}},
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Mega Man X7 (USA) PlayStation 2 disc (SLUS-20487): .iso",
+      "help": "An ISO image made from your own disc. Convert a CHD or CSO copy to ISO first.",
+      "formats": [{"type": "file", "extensions": ["iso"]}],
+      "check": {"ids": ["SLUS-20487"], "iso9660": "SLUS_204.87"},
+      "dumps": [{"name": "USA", "size": 1273069568, "crc32": "f072e2c9"}]
+    }
+  ],
+  "start": {"program": ["Mega-Man-X7-Recomp-Windows-x64.exe", "mega-man-x7-recomp"], "args": ["--play"]},
+  "prepare": {
+    "program": ["Mega-Man-X7-Recomp-Windows-x64.exe", "mega-man-x7-recomp"],
+    "args": ["--prepare-content", "--game={input:game}"],
+    "label": "Download build tools and build the game from your disc",
+    "keeps_copy": true,
+    "done": [
+      "{data}/Installations/7fc4c6106d191cc0/SLUS-20487/ready",
+      "{data}/Installations/7fc4c6106d191cc0/SLUS-20487/games/mmx7/disc.iso"
+    ]
+  },
+  "saves": ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"],
+  "folders": {
+    "game": [{"path": "{data}/Installations"}],
+    "saves": [{"path": "{data}/Memory Cards"}],
+    "logs": [{"path": "{data}/logs"}]
+  },
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window mode",
+      "group": "Display",
+      "help": "Automatic opens fullscreen in Big Picture and windowed on desktop. F11 switches during play.",
+      "in": "args",
+      "choices": [
+        {"label": "Automatic", "args": []},
+        {"label": "Windowed", "args": ["--windowed"]},
+        {"label": "Fullscreen", "args": ["--fullscreen"]}
+      ]
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "group": "Display",
+      "help": "Widescreen shows more of each room at the sides. Ultrawide fills the window, up to 32:9. Text, menus and the status display keep their shape; films and the boot screens stay 4:3. F1 switches it during play.",
+      "in": "args",
+      "choices": [
+        {
+          "label": "In-game setting",
+          "args": []
+        },
+        {
+          "label": "Original (4:3)",
+          "args": [
+            "--aspect=4:3"
+          ]
+        },
+        {
+          "label": "Widescreen (16:9)",
+          "args": [
+            "--aspect=16:9"
+          ]
+        },
+        {
+          "label": "Ultrawide (fills the window)",
+          "args": [
+            "--aspect=ultrawide"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "label": "Resolution",
+      "group": "Display",
+      "help": "How many times the console's own resolution the game is drawn at. Mega Man X7 draws 224 lines a picture (half of an interlaced TV picture), so 2× has the console's full 448 lines and 5× fills a 1080p screen.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "1× (original)", "args": ["--scale=1"]},
+        {"label": "2× (480p)", "args": ["--scale=2"]},
+        {"label": "3×", "args": ["--scale=3"]},
+        {"label": "4× (720p)", "args": ["--scale=4"]},
+        {"label": "5× (1080p)", "args": ["--scale=5"]},
+        {"label": "6× (1440p and above)", "args": ["--scale=6"]}
+      ]
+    },
+    {
+      "id": "fps",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "120 fps and above show pictures made between the game's own 60. The game runs at its original speed.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Original (60 fps)", "args": ["--fps=off"]},
+        {"label": "120 fps", "args": ["--fps=120"]},
+        {"label": "180 fps", "args": ["--fps=180"]},
+        {"label": "240 fps", "args": ["--fps=240"]}
+      ]
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "help": "Fast shows the newest picture at each refresh, with no tearing and no waiting. On makes every picture wait for the screen. Off shows each picture at once, and a tear line can show.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Fast", "args": ["--vsync=fast"]},
+        {"label": "On", "args": ["--vsync=on"]},
+        {"label": "Off", "args": ["--vsync=off"]}
+      ]
+    },
+    {
+      "id": "motion_blur",
+      "label": "Motion blur",
+      "group": "Display",
+      "help": "On is the game's own look: in its 3D scenes each picture is laid over the last one at half strength, which leaves a fading trail behind whatever moves. Off leaves the trail out, so whatever moves stays sharp. F1 switches it during play.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "On (the game's own)", "args": ["--motion-blur=on"]},
+        {"label": "Off (sharp motion)", "args": ["--motion-blur=off"]}
+      ]
+    },
+    {
+      "id": "look",
+      "label": "Picture look",
+      "group": "Picture",
+      "help": "How the picture is enlarged to the window. F2 steps through the looks during play.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Sharp + smooth edges", "args": ["--look=sharp_edges"]},
+        {"label": "Sharp", "args": ["--look=sharp"]},
+        {"label": "Crisp", "args": ["--look=crisp"]},
+        {"label": "Crisp + smooth edges", "args": ["--look=crisp_edges"]},
+        {"label": "Soft", "args": ["--look=soft"]},
+        {"label": "Soft + smooth edges", "args": ["--look=soft_edges"]}
+      ]
+    },
+    {
+      "id": "sharp_2d",
+      "label": "Text and menus",
+      "group": "Picture",
+      "help": "How text, icons and menus are drawn when the resolution is above 1×.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Soft", "args": ["--sharp-2d=soft"]},
+        {"label": "Sharp", "args": ["--sharp-2d=sharp"]},
+        {"label": "Sharpest", "args": ["--sharp-2d=sharpest"]}
+      ]
+    },
+    {
+      "id": "fps_counter",
+      "label": "FPS counter",
+      "group": "Picture",
+      "help": "Shows the rate of the pictures on the screen and of the game's own frames in the top left corner, with a graph of frame times if chosen.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Off", "args": ["--fps-counter=off"]},
+        {"label": "Frame rates", "args": ["--fps-counter=on"]},
+        {"label": "Rates and frame times", "args": ["--fps-counter=graph"]}
+      ]
+    },
+    {
+      "id": "hdr",
+      "label": "HDR",
+      "group": "Picture",
+      "help": "Shows the game on an HDR screen with brighter highlights. Needs Use HDR turned on for the screen in Windows' display settings, and Direct3D 12.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Off", "args": ["--hdr=off"]},
+        {"label": "On", "args": ["--hdr=on"]}
+      ]
+    },
+    {
+      "id": "hdr_paper_white",
+      "label": "HDR paper white",
+      "group": "Picture",
+      "help": "How bright ordinary white is in HDR. Windows' SDR brightness matches the rest of the desktop.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Windows' SDR brightness", "args": ["--hdr-paper-white=windows"]},
+        {"label": "80 nits", "args": ["--hdr-paper-white=80"]},
+        {"label": "100 nits", "args": ["--hdr-paper-white=100"]},
+        {"label": "120 nits", "args": ["--hdr-paper-white=120"]},
+        {"label": "160 nits", "args": ["--hdr-paper-white=160"]},
+        {"label": "200 nits", "args": ["--hdr-paper-white=200"]},
+        {"label": "240 nits", "args": ["--hdr-paper-white=240"]},
+        {"label": "280 nits", "args": ["--hdr-paper-white=280"]},
+        {"label": "320 nits", "args": ["--hdr-paper-white=320"]},
+        {"label": "400 nits", "args": ["--hdr-paper-white=400"]}
+      ]
+    },
+    {
+      "id": "hdr_peak",
+      "label": "HDR highlights",
+      "group": "Picture",
+      "help": "How bright the brightest parts of the picture may become in HDR, up to the screen's own peak.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Not raised", "args": ["--hdr-peak=off"]},
+        {"label": "Up to 400 nits", "args": ["--hdr-peak=400"]},
+        {"label": "Up to 600 nits", "args": ["--hdr-peak=600"]},
+        {"label": "Up to 800 nits", "args": ["--hdr-peak=800"]},
+        {"label": "Up to 1000 nits", "args": ["--hdr-peak=1000"]},
+        {"label": "Up to 1500 nits", "args": ["--hdr-peak=1500"]},
+        {"label": "Up to 2000 nits", "args": ["--hdr-peak=2000"]}
+      ]
+    },
+    {
+      "id": "button_prompts",
+      "label": "Button prompts",
+      "group": "Controls",
+      "help": "The button icons the game shows on its Option screen. Automatic matches the controller plugged in: PlayStation, Xbox or Nintendo Switch.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Automatic", "args": ["--button-prompts=auto"]},
+        {"label": "The game's own", "args": ["--button-prompts=original"]},
+        {"label": "PlayStation", "args": ["--button-prompts=playstation"]},
+        {"label": "Xbox", "args": ["--button-prompts=xbox"]},
+        {"label": "Nintendo Switch", "args": ["--button-prompts=switch"]}
+      ]
+    },
+    {
+      "id": "stick_deadzone",
+      "label": "Stick dead zone",
+      "group": "Controls",
+      "help": "How much of a controller stick's push counts as no push, for a stick that drifts.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "The game's own", "args": ["--stick-deadzone=0"]},
+        {"label": "5%", "args": ["--stick-deadzone=5"]},
+        {"label": "10%", "args": ["--stick-deadzone=10"]},
+        {"label": "15%", "args": ["--stick-deadzone=15"]},
+        {"label": "20%", "args": ["--stick-deadzone=20"]},
+        {"label": "25%", "args": ["--stick-deadzone=25"]},
+        {"label": "30%", "args": ["--stick-deadzone=30"]}
+      ]
+    },
+    {
+      "id": "free_camera",
+      "label": "Free camera (experimental)",
+      "group": "Controls",
+      "help": "Experimental. On lets the right stick turn the camera while you have control, and moving follows it; R3 puts the game's camera back. Off, the default, keeps the game's own camera and its first-person look on the right stick. F1 switches it during play.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Off (the game's camera)", "args": ["--free-camera=off"]},
+        {"label": "On (right stick)", "args": ["--free-camera=on"]}
+      ]
+    }
+  ],
+  "actions": [
+    {"id": "logs", "label": "Open logs", "open": "logs"},
+    {"id": "saves", "label": "Open memory card folder", "open": "saves"}
+  ],
+  "looks": {"allowed": false, "reason": "The game is built from your disc and runs in a separate executable."}
+}
