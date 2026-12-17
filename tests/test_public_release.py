@@ -249,16 +249,26 @@ class EmbeddedSource(unittest.TestCase):
     def test_status_display_goes_to_the_edges(self):
         # The gauges' three pages, in the rows above the picture's top too (the gauges slide in from there as a stage starts); the
         # prompt that blinks at the bottom left; the untextured bar fills, drawn before the gauge frames (hud_fills, which then do not
-        # make a frame a menu's); and the effects drawn in the scene at its depth, kept where the game puts them.
+        # make a frame a menu's); the effects drawn in the scene at its depth and the lock-on marks, kept where the game puts them;
+        # the ride chaser's counters; and the navigator's messages and a boss's gauge, which keep their shape without deciding whether
+        # a frame is one of play.
         lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-hud.txt").read_text(encoding="ascii").splitlines()]
         self.assertEqual([fields for fields in lines if fields], [["hud_page", "2220", "tbw", "4", "rows", "-100", "60"],
                                                                   ["hud_page", "2260", "tbw", "4", "rows", "-100", "60"],
                                                                   ["hud_page", "22E0", "tbw", "4", "rows", "-100", "60"],
-                                                                  ["hud_page", "22E0", "tbw", "4", "rows", "140", "210"],
-                                                                  ["hud_fills"], ["depth_tested_is_3d_below", "F000"]])
+                                                                  ["hud_page", "22E0", "tbw", "4", "rows", "140", "224"],
+                                                                  ["hud_fills"], ["depth_tested_is_3d_below", "F000"],
+                                                                  ["scene_page", "2360", "tbw", "1"], ["label_page", "1E40"], ["label_page", "1F60"],
+                                                                  ["hud_page", "37C0", "tbw", "4", "rows", "160", "230", "cols", "250", "530"],
+                                                                  ["label_page", "2220", "tbw", "4", "rows", "160", "230"],
+                                                                  ["label_page", "22A0", "tbw", "4", "rows", "160", "230"],
+                                                                  ["label_page", "2260", "tbw", "4", "rows", "160", "230"]])
         self.assertIn('"$here/mmx7-hud.txt" > "$game/hud.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
         gs = (ROOT / package.VENDORED / "runtime/src/gs/gs.cpp").read_text(encoding="utf-8")
         self.assertIn('std::string(flag) == "hud_fills"', gs)
+        self.assertIn('words[0] != "scene_page"', gs)
+        # 2D drawn depth tested into a buffer with no 3D scene (the title, option and briefing screens) stays 2D
+        self.assertIn("hud::g_depth_world_below && prim != 0 && scene_buffer(fbp)", gs)
         self.assertIn("const bool fill = !textured && hud::g_fills && hud::in_rows(top / 16, bottom / 16);", gs)
         self.assertIn("if (hud::g_frame < 0 && !label && !fill) {", gs)
         self.assertIn('" depth_tested_is_3d_below %x"', gs)
@@ -322,7 +332,8 @@ class EmbeddedSource(unittest.TestCase):
         package.check_profile(json.loads(self.source["recomplauncher.json"]), self.revision)
 
     def test_every_vendored_file_is_build_source(self):
-        vendored = [name for name in self.source if name.startswith("src/")]
+        # src/ps2-native-recomp.txt records which tagged version of the fork the folder is (scripts/update_runtime.py).
+        vendored = [name for name in self.source if name.startswith("src/") and name != package.VENDORED + ".txt"]
         self.assertGreater(len(vendored), 250)
         for name in vendored:
             self.assertTrue(name.startswith(package.VENDORED + "/") and package.allowed(name[len(package.VENDORED) + 1:]), name)

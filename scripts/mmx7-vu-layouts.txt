@@ -2,7 +2,8 @@
 # Each layout gives its unit, the SHA-256 of the whole image, and target:offset:size ranges in hex (offsets in SLUS_204.87;
 # the rest of the image is zero). The next line names the programs started in that image, <key>_<address>, as the runtime
 # records them. mmx7_vectors.py builds them from the player's disc, so setup needs no test run to record them.
-# Recorded in the intro stage (side view and the 3D corridor); a program met later is compiled when the game first starts it.
+# Recorded in the intro stage (side view and the 3D corridor), then at the start of the Maverick stages (the last two images: stages
+# 4, 5 and 9, a boss fight and the stage select); a program met later is compiled when the game first starts it.
 vu1 1e8e018952640a127ea787eebc67109170b2d18e7c792820eed2145c3b6d7fc5 0:2f6ff8:4e0 4e0:2f6fc0:10
 entries 0AB47E1A8909E8B3_04C0 2AC530B6B3B58FEC_0118 4D9341B4BABC4C4A_0000 61892BF3CE1FB9E8_00C0
 vu1 32548e5538f076a2a85aa6ed4987b261070c00c46a22fabec5838c57460fbde6 0:2ff028:4e8
@@ -19,3 +20,7 @@ vu1 d8635c39f98a499d48fd577987d33e6c2ad877d139a9149771b8a2ee2a92f120 0:2fff38:50
 entries 007C14AF5C460BD8_00B0 41575693B140B72E_0000 978EBC160C421DC9_0108
 vu1 fecee18283fe49f74505e8c6e825a0a18081ee6b709ebe906f3a3054a6650dc8 0:2fe798:468
 entries 018296EFD21F4C1C_0108 4ACBD1EC01DDDB75_0088 71E0AF8119A89F04_0438 9234D5AD15997A73_0000
+vu1 9d5b038857142699935fe25ea04261b8efb32bfc37a4c3fe2156a6f78134cba0 0:2fa7c8:3d0 3d0:300308:138
+entries 11F02A8E1AE857F5_0120 C06C2BAB5CA5D15E_0000 D47AE43E635F9DDB_03B0 F4CE8F924BB70E3B_00C8
+vu1 bd917fbb4130017786f50a085e1aed2d0bdd3dfbc418bfb5386704d63cee7126 0:2f7508:400 400:300338:108
+entries 025088E40B54D6FD_03E0

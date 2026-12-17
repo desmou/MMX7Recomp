@@ -13,15 +13,34 @@
 hud_page 2220 tbw 4 rows -100 60
 hud_page 2260 tbw 4 rows -100 60
 hud_page 22E0 tbw 4 rows -100 60
-# The prompt that blinks at the bottom left while the other character can be called in (the character-switch button), from the
-# panel's page: it goes to the left edge. Drawn first in its frames, it would otherwise make them a menu's, and the whole status
-# display would jump to the middle with each blink.
-hud_page 22E0 tbw 4 rows 140 210
+# The navigator's prompt at the bottom left, shown near something it can tell about: an emblem (rows 151-199) over the words
+# "SELECT button" (rows 187-220), both from the panel's page. Both go to the left edge. Drawn first in their frames, they would
+# otherwise make them a menu's, and the whole status display would jump to the middle with each blink.
+hud_page 22E0 tbw 4 rows 140 224
 # The life and weapon energy bars are untextured strips inside the gauge frame, drawn before it: they go to the edge with it.
 hud_fills
 # All of the game's 2D in play is drawn with a depth test. The status display and its bar fills lie at the very front (depth
 # FFFE); the effects the game draws in the scene as flat pictures (a shield around the player, shots, sparks) lie at the
 # scene's own depth (9FE for the shield), placed by the game with its widened projection: those belong to the 3D and keep
 # their place. (Narrowed, they slid a quarter closer to the middle than the character they belong to; and the shield, drawn
-# before the status display, made each frame with it a menu's.)
+# before the status display, made each frame with it a menu's.) The title, option and briefing screens are depth tested too, but
+# drawn into a buffer with no 3D scene, so the rule leaves them 2D and those screens stay 4:3 pictures.
 depth_tested_is_3d_below F000
+# The lock-on marks around a target (the yellow chevrons, page 2360) are drawn at the very front (depth FFFFFFFF), placed by the
+# game over the target with its widened projection: they are part of the scene and keep their place. (Narrowed, they slid off
+# their target toward the middle; and drawn before the status display, they made each frame with one a menu's.)
+scene_page 2360 tbw 1
+# The navigator's message window (page 1E40) and the words in it (the font page, 1F60) keep their shape in the middle, but they do
+# not decide whether a frame is one of play: drawn before the status display, they put it back in the middle while a message showed.
+label_page 1E40
+label_page 1F60
+# The ride chaser stage's counters at the bottom right ("19 bombs remaining", "02:48 until explosion", page 37C0) go right with the
+# status display. They are drawn first, before the status display, so without this line each frame of that stage was a menu's. The
+# chaser's gauge fills are untextured (hud_fills) and follow the gauge.
+hud_page 37C0 tbw 4 rows 160 230 cols 250 530
+# A boss's gauge across the bottom (its frame on page 2220, the boss's emblem on 22A0, the number under it on 2260; the fill is
+# untextured) keeps its shape in the middle and does not decide whether a frame is one of play: as the boss comes in it is drawn
+# before the status display. A label rather than a status bar, so that a part on a page not named here stays with the rest.
+label_page 2220 tbw 4 rows 160 230
+label_page 22A0 tbw 4 rows 160 230
+label_page 2260 tbw 4 rows 160 230
