@@ -24,8 +24,10 @@ hud_fills
 # scene's own depth (9FE for the shield), placed by the game with its widened projection: those belong to the 3D and keep
 # their place. (Narrowed, they slid a quarter closer to the middle than the character they belong to; and the shield, drawn
 # before the status display, made each frame with it a menu's.) The title, option and briefing screens are depth tested too, but
-# drawn into a buffer with no 3D scene, so the rule leaves them 2D and those screens stay 4:3 pictures.
-depth_tested_is_3d_below F000
+# drawn into a buffer with no 3D scene, so the rule leaves them 2D and those screens stay 4:3 pictures. The stage select draws its
+# boss portraits at depth 8000 over the 3D globe, and the effects in play lie well below it: kept, the portraits were stretched
+# wide; from 8000 they are 2D, narrowed like the rest.
+depth_tested_is_3d_below 8000
 # The lock-on marks around a target (the yellow chevrons, page 2360) are drawn at the very front (depth FFFFFFFF), placed by the
 # game over the target with its widened projection: they are part of the scene and keep their place. (Narrowed, they slid off
 # their target toward the middle; and drawn before the status display, they made each frame with one a menu's.)

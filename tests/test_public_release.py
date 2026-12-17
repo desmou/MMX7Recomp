@@ -269,7 +269,7 @@ class EmbeddedSource(unittest.TestCase):
                                                                   ["hud_page", "2260", "tbw", "4", "rows", "-100", "60"],
                                                                   ["hud_page", "22E0", "tbw", "4", "rows", "-100", "60"],
                                                                   ["hud_page", "22E0", "tbw", "4", "rows", "140", "224"],
-                                                                  ["hud_fills"], ["depth_tested_is_3d_below", "F000"],
+                                                                  ["hud_fills"], ["depth_tested_is_3d_below", "8000"],
                                                                   ["scene_page", "2360", "tbw", "1"], ["label_page", "1E40"], ["label_page", "1F60"],
                                                                   ["hud_page", "37C0", "tbw", "4", "rows", "160", "230", "cols", "250", "530"],
                                                                   ["label_page", "2220", "tbw", "4", "rows", "160", "230"],
