@@ -108,8 +108,8 @@ Choose the settings in the launcher's **Graphics** page, or press **F1** during 
 Widescreen is off when you first install. With it on, the game's 3D view is widened so each stage shows more at the sides, and nothing is stretched. It switches without rebuilding the game.
 
 - The status display moves out to the sides, each part the same distance from its edge of the screen as in 4:3: your life and weapon gauges on the left, the character and 3D/2D mark on the right.
-- Text, menus and the navigator's messages keep their own shape, in the middle of the wider picture.
-- The films stay 4:3 with black bars at the sides.
+- Text, menus and the navigator's messages keep their own shape, in the middle of the wider picture, and the lock-on marks stay on their target.
+- The title, the option screens, the status screen, the briefings and the results stay 4:3, as do the films, with black bars at the sides.
 
 The widened view comes from nemesis2000's widescreen patch in PCSX2's community collection, built into the game as an instruction that scales the camera's view to the picture's shape (`scripts/mmx7-widescreen.txt`). With **Original (4:3)** the game draws exactly as without it.
 
@@ -139,7 +139,7 @@ Press **F1** and choose **Keys** to see or change them during play, or use **Con
 
 ## Known limitations
 
-This is a first preview. Testing so far covered building from the disc and automated, muted runs on one Windows 11 PC with an Nvidia card: the opening film, the title, a new game and the intro stage. Sound, play by hand, controllers, a complete playthrough, AMD and Intel graphics cards, Windows 10 and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. Button prompts were checked on the Button Settings screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/mmx7-buttons.txt`. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+This is a first preview. Testing so far covered building from the disc and automated, muted runs on one Windows 11 PC with an Nvidia card: from power-on through the opening film, the title and a new game into the intro stage; the highway, the eight Maverick stages, a boss fight, a character switch and the ride chaser, opened with a test patch; and a memory card save loaded back in a new process. [VERIFICATION.md](VERIFICATION.md) lists what was run. Sound, play by hand, controllers, a complete playthrough, a ride armor, AMD and Intel graphics cards, Windows 10, HDR and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. Button prompts were checked on the Button Settings screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/mmx7-buttons.txt`. At 32:9 the intro stage's side view shows black beyond the scenery at its far left. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
 
 ## Building from source
 

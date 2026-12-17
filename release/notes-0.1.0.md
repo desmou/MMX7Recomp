@@ -24,4 +24,4 @@ Play the USA PlayStation 2 edition of *Mega Man X7* on Windows x64. The launcher
 
 ### Known limitations
 
-Tested so far: automated, muted runs only. Sound, a controller in the hand, a complete playthrough, AMD and Intel graphics cards and Windows 10 remain open. [Player guide](https://github.com/desmou/MMX7Recomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/MMX7Recomp/blob/v0.1.0/THIRD_PARTY.md)
+Tested so far: automated, muted runs only, from power-on into the intro stage and, opened with a test patch, the other stages, a boss fight, a character switch and the ride chaser; a memory card save loaded back in a new process. Sound, a controller in the hand, a complete playthrough, AMD and Intel graphics cards, Windows 10 and HDR remain open. [Player guide](https://github.com/desmou/MMX7Recomp/blob/v0.1.0/README.md#known-limitations) · [Component notices](https://github.com/desmou/MMX7Recomp/blob/v0.1.0/THIRD_PARTY.md)
