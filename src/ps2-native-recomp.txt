@@ -1,8 +1,8 @@
 # src/ps2-native-recomp is this tagged version of the fork, taken whole by scripts/update_runtime.py and not edited
 # here: fix the runtime in the fork, tag it, and take the new tag. tests/test_runtime_copy.py checks the folder.
 repository https://github.com/desmou/ps2-native-recomp
-tag desmou-2026.12.14.2
-commit c96c9b265b9dcd581f3140d57ccbb7b93f8265b0
+tag desmou-2026.12.14.3
+commit 7ac340be669ba7cc4661ad8b38baa1898275605e
 
 f3ea654977b0e4ff545af6c58c34401f933603c400d6a465d2bd3dd4377f40b6  CMakeLists.txt
 8b0e5c442c2875ef8f743c0cbaab71cadce9dc7d292f8c039a31e5ac2d8ba507  LICENSE
@@ -146,7 +146,7 @@ a9de535f49a873901ea978264b1d3548e135a22022b7a8e770463b3349ebc37b  runtime/src/io
 b003c0c6f56416399cb25873267c46f9ffac78e7d6369c6154b31ab5ae5fcc24  runtime/src/iop/sif.hpp
 7794b9e185f77ce5f7c7d258539ffc14576e228b1aa9b64107165a4ddaf054e4  runtime/src/iop/sio2.cpp
 a7219828cffd063aff535dab1d9d6c50f2c7272ccc0f2a742373d295e2049a68  runtime/src/iop/sio2.hpp
-474fcc20c7e8bfced2c0c8d1385e9d9b715193a284342dd4f1e2f7b61493c29c  runtime/src/iop/spu2.cpp
+5953244dec0926517ab2c4e1ce79a6a30f8a7696f9b1e7f029d57aac9158ef50  runtime/src/iop/spu2.cpp
 d817c129251ee5ed28aa4f38423431580bda333631f4b24122d6a1d9ae11787c  runtime/src/iop/spu2.hpp
 c28fe8a0d0b9a3d55339e793129ec1dce9f912454afdbd9420f5d692e0c7d22b  runtime/src/ipu/NOTICE
 cf059ba50b0320cb52320d211789be7674cfd4e62cdc6e582666e0ddc464fe33  runtime/src/ipu/idct.cpp
