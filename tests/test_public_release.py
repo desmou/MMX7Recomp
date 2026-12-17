@@ -155,7 +155,8 @@ class EmbeddedSource(unittest.TestCase):
         for name in ("LLVM.txt", "MinGW-runtime.txt", "Winpthreads.txt"):
             self.assertIn("Notices/" + name, self.payload)
         for name in ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/mmx7-entries.txt",
-                     "scripts/check_disc.py", "scripts/mmx7-widescreen.txt", "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt",
+                     "scripts/check_disc.py", "scripts/mmx7-widescreen.txt", "scripts/mmx7-picture.txt", "scripts/mmx7_vectors.py",
+                     "scripts/mmx7-vu-layouts.txt",
                      "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini",
                      "ps2-native-recomp/scripts/port.sh", "ps2-native-recomp/scripts/setup.sh",
                      "ps2-native-recomp/scripts/portable.ps1", "ps2-native-recomp/CMakeLists.txt",
@@ -187,13 +188,24 @@ class EmbeddedSource(unittest.TestCase):
         self.assertIn("X(std::uint32_t, widescreen_scale", abi)
         self.assertIn('--toggles "$here/mmx7-widescreen.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
 
+    def test_picture_instructions(self):
+        # Both fields drawn at one height (the field number Sony's sceGsSetHalfOffset and sceGsSetHalfOffset2 are given is 0), and
+        # the film player's drawing naming the hidden buffer, so each subtitle is in its film picture before it is shown.
+        lines = [line.split("#")[0].split() for line in (ROOT / "scripts/mmx7-picture.txt").read_text(encoding="ascii").splitlines()]
+        self.assertEqual([fields for fields in lines if fields], [["002EDFB8", "0000382D", "always"], ["002EDFE4", "0000382D", "always"],
+                                                                  ["0025B524", "34420110", "always"], ["0025B550", "34420188", "always"]])
+        self.assertIn('--toggles "$here/mmx7-picture.txt"', (ROOT / "scripts/build_game.sh").read_text(encoding="utf-8"))
+        translator = (ROOT / package.VENDORED / "recomp/main.cpp").read_text(encoding="utf-8")
+        self.assertIn('condition == "always"', translator)
+
     def test_motion_blur_is_the_blend_of_half_height_pictures(self):
         # The game draws a half-height picture for each field: motion blur on blends each with the one before, off shows each as it
         # is. The game has no blur of its own to switch, so no toggles file does.
         gpu = (ROOT / package.VENDORED / "runtime/src/gs/gpu/gpu.cpp").read_text(encoding="utf-8")
         self.assertIn("const bool blend = src.halved && g_have_previous", gpu)
         self.assertIn("!ps2::motion_blur_off()", gpu)
-        self.assertNotIn("motion_blur_off", (ROOT / "scripts/mmx7-widescreen.txt").read_text(encoding="ascii").split("#")[0])
+        for name in ("mmx7-widescreen.txt", "mmx7-picture.txt"):
+            self.assertNotIn("motion_blur_off", "".join(line.split("#")[0] for line in (ROOT / "scripts" / name).read_text(encoding="ascii").splitlines()))
         keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
         self.assertIn('name == "motionblur"', keymap)
         launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")

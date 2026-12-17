@@ -63,8 +63,9 @@ bash scripts/setup.sh --native-only
 # Start and Game Start, skips the new game's film and narration with Start, then plays the intro stage: right (and up, which
 # is forward where the camera is behind the player), shooting and jumping. Start is not pressed in play: it opens the status
 # screen.
-# In 16:9 the camera's horizontal focal length is scaled by 3/4, so the 3D shows more at the sides (mmx7-widescreen.txt).
-options=(--native-only --toggles "$here/mmx7-widescreen.txt")
+# In 16:9 the camera's horizontal focal length is scaled by 3/4, so the 3D shows more at the sides (mmx7-widescreen.txt). Both
+# halves of the interlaced picture are drawn at the same height (mmx7-picture.txt).
+options=(--native-only --toggles "$here/mmx7-widescreen.txt" --toggles "$here/mmx7-picture.txt")
 frames=30000
 if [ "$explore" = 1 ]; then
   rm -rf "$game/shots"

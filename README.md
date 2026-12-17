@@ -94,7 +94,7 @@ Choose the settings in the launcher's **Graphics** page, or press **F1** during 
 
 - **Resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
 - **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off.
-- **Motion blur** The game draws a half-height picture for each half of an interlaced TV picture, each half a line apart. On, the default, blends each with the one before, as a TV showed them, for the steadiest picture. Off shows each as it is, so whatever moves stays sharp. **F1** switches it during play.
+- **Motion blur** The game draws a half-height picture for each half of an interlaced TV picture. On, the default, blends each with the one before, as a TV showed them, which leaves a faint trail behind whatever moves. Off shows each as it is, so whatever moves stays sharp. **F1** switches it during play.
 - **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
 - **Text and menus** sets how sharply the 2D parts are drawn above 1×.
 - **Aspect ratio** chooses the console's 4:3 picture, **Widescreen (16:9)** or **Ultrawide**, which fills the window or screen up to 32:9. See [Widescreen](#widescreen) below. **F1** switches it during play.

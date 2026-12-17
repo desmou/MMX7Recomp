@@ -1,0 +1,21 @@
+# A steady picture for Mega Man X7 (USA, SLUS-20487): instructions the translation holds in another version.
+# ADDRESS WORD always: WORD takes the place of the game's instruction.
+#
+# The game draws a half-height picture (224 lines) for each field of an interlaced TV, every other one half a line lower so
+# that its lines fall between the last one's: the function at 002EDF80 passes the field number (the byte at gp-0x6944, set
+# from the vertical blank) to Sony's sceGsSetHalfOffset (00106968) and sceGsSetHalfOffset2 (00106BD0), which add 8 (half a
+# line, in 1/16 pixel) to the drawing offset (XYOFFSET y) of the odd field. The runtime shows each field at full height, so
+# that half line only shook the picture up and down by a line, and kept the frame generator from making pictures between
+# them (it needs two pictures drawn at the same height). With these two both fields are drawn at the same height.
+002EDFB8 0000382D always   # move a3, zero (the game's own: lbu a3, -0x6944(gp)): no half line for sceGsSetHalfOffset
+002EDFE4 0000382D always   # the same for sceGsSetHalfOffset2
+#
+# Film subtitles. The film player (0025AEF0) shows a new film picture every other field: it sends the picture to the hidden
+# buffer, then draws the subtitle (0025BB70), waits for an even field and shows that buffer (sceGsPutDispEnv, the buffer number
+# 0x188 or 0x110 in DISPFB2 at 0025B514/0025B540), naming the same buffer for its drawing (FRAME_1, 0025B524/0025B550). So the
+# subtitle is drawn into the picture already on screen, a millisecond or two into the field: a TV's beam reached the subtitle's
+# lines near the bottom some 13 ms later, so it showed in every field. The runtime takes each field's picture whole as the field
+# begins, which showed each film picture without its subtitle for its first field: the subtitles flashed 30 times a second. With
+# these two the drawing names the hidden buffer, so each subtitle is drawn into the next film picture before it is shown.
+0025B524 34420110 always   # ori v0, v0, 0x110 (the game's own: or v0, v0, a0, with a0 = 0x188 as in DISPFB2)
+0025B550 34420188 always   # ori v0, v0, 0x188 (the game's own: or v0, v0, a0, with a0 = 0x110 as in DISPFB2)

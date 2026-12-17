@@ -38,7 +38,8 @@ LAUNCHER = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBun
 # build_game.sh checks the disc again (check_disc.py) and passes the game's own inputs to the translator on both systems.
 SCRIPTS = ("scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/mmx7_vectors.py",
            "scripts/mmx7-vu-layouts.txt",
-           "scripts/mmx7-entries.txt", "scripts/mmx7-widescreen.txt", "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt",
+           "scripts/mmx7-entries.txt", "scripts/mmx7-widescreen.txt", "scripts/mmx7-picture.txt", "scripts/mmx7-hud.txt",
+           "scripts/mmx7-buttons.txt",
            "scripts/keys.ini")
 # The Linux setup worker, which only the Linux archive carries: the Windows build's folder name (runtime_revision) does
 # not change with it.

@@ -22,8 +22,8 @@
     "label": "Download build tools and build the game from your disc",
     "keeps_copy": true,
     "done": [
-      "{data}/Installations/60dd94827f53551e/SLUS-20487/ready",
-      "{data}/Installations/60dd94827f53551e/SLUS-20487/games/mmx7/disc.iso"
+      "{data}/Installations/4da9e264880ba97b/SLUS-20487/ready",
+      "{data}/Installations/4da9e264880ba97b/SLUS-20487/games/mmx7/disc.iso"
     ]
   },
   "saves": ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"],
