@@ -1,9 +1,9 @@
 # Mega Man X7 Recomp
 
-[![Windows preview 0.1.0](https://img.shields.io/badge/Windows_preview-v0.1.0-blue)](https://github.com/desmou/MMX7Recomp/releases/tag/v0.1.0)
+[![Windows preview 0.1.1](https://img.shields.io/badge/Windows_preview-v0.1.1-blue)](https://github.com/desmou/MMX7Recomp/releases/tag/v0.1.1)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-**Mega Man X7** for PlayStation 2 runs natively on PC using a copy you build from your own disc, at up to 4K and 240 frames per second, with optional widescreen and HDR. Windows x64 is the supported platform for this preview; an experimental [Linux version](#linux) builds the game with your distribution's own compiler. [Download the Windows launcher](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.0/Mega-Man-X7-Recomp-Windows-x64.exe) · [Linux archive](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.0/Mega-Man-X7-Recomp-v0.1.0-Linux-x64.tar.gz) · [0.1.0 release notes](release/notes-0.1.0.md)
+**Mega Man X7** for PlayStation 2 runs natively on PC using a copy you build from your own disc, at up to 4K and 240 frames per second, with optional widescreen and HDR. Windows x64 is the supported platform for this preview; an experimental [Linux version](#linux) builds the game with your distribution's own compiler. [Download the Windows launcher](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.1/Mega-Man-X7-Recomp-Windows-x64.exe) · [Linux archive](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.1/Mega-Man-X7-Recomp-v0.1.1-Linux-x64.tar.gz) · [0.1.1 release notes](release/notes-0.1.1.md)
 
 > **USA PlayStation 2 disc required.** Use an `.iso` image of your own disc, serial `SLUS-20487`. Convert a CHD or CSO copy to ISO first. The launcher contains no game data.
 
@@ -139,7 +139,7 @@ Press **F1** and choose **Keys** to see or change them during play, or use **Con
 
 ## Known limitations
 
-This is a first preview. Testing so far covered building from the disc and automated, muted runs on one Windows 11 PC with an Nvidia card: from power-on through the opening film, the title and a new game into the intro stage; the highway, the eight Maverick stages, a boss fight, a character switch and the ride chaser, opened with a test patch; and a memory card save loaded back in a new process. [VERIFICATION.md](VERIFICATION.md) lists what was run. Sound, play by hand, controllers, a complete playthrough, a ride armor, AMD and Intel graphics cards, Windows 10, HDR and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. Button prompts were checked on the Button Settings screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/mmx7-buttons.txt`. At 32:9 the intro stage's side view shows black beyond the scenery at its far left. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
+This is a first preview. Testing so far covered building from the disc and automated, muted runs on one Windows 11 PC with an Nvidia card: from power-on through the opening film, the title and a new game into the intro stage; the highway, the eight Maverick stages, a boss fight, a character switch and the ride chaser, opened with a test patch; and a memory card save loaded back in a new process. [VERIFICATION.md](VERIFICATION.md) lists what was run. Sound by ear (the music's speed was measured against the disc's files), play by hand, controllers, a complete playthrough, a ride armor, AMD and Intel graphics cards, Windows 10, HDR and Linux remain open. A vector program that setup does not know compiles the first time the game uses it, which can stutter once. Button prompts were checked on the Button Settings screen; an icon the game shows elsewhere keeps its original look until it is added to `scripts/mmx7-buttons.txt`. At 32:9 the intro stage's side view shows black beyond the scenery at its far left. The launcher is unsigned, so Windows SmartScreen may ask before opening it.
 
 ## Building from source
 
