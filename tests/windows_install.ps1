@@ -104,4 +104,4 @@ $reason = ''
 try { $exe = Install-Player $Archive $Digest 8 'Portable' $deep $null $default $menu } catch { $reason = $_.Exception.Message }
 if ($reason) { Check ($reason -like '*too long for Windows*') "A deep folder failed without naming its path length: $reason" }
 else { Check ([IO.File]::Exists($exe)) 'A deep folder lost its launcher' }
-Check (!(Get-ChildItem -LiteralPath $deep -Force -Filter '.ga-*')) 'A deep install left its staging folder'
+Check (!(Get-ChildItem -LiteralPath $deep -Force -Filter '.mmx7-stage-*')) 'A deep install left its staging folder'

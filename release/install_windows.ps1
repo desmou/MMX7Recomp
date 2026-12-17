@@ -184,7 +184,7 @@ function Install-Player($Archive, $Digest, [int]$Build, $Mode, $Folder, $Registr
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [void][IO.Directory]::CreateDirectory($root)
     $lock = [IO.FileStream]::new((Join-Path $root '.mmx7-install.lock'), 'OpenOrCreate', 'ReadWrite', 'None', 1, 'DeleteOnClose')
-    $stage = Join-Path $root ('.ga-' + [IO.Path]::GetRandomFileName())
+    $stage = Join-Path $root ('.mmx7-stage-' + [IO.Path]::GetRandomFileName())
     $undo = [Collections.Generic.List[object]]::new()
     $clean = $true
     try {
