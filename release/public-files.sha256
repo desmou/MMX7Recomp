@@ -3,9 +3,9 @@ d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c  .gitattributes
 7527585b2e7a043c5ad3463d20601d4ab609e670e60cf2d67873e36aa1a94197  .gitignore
 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  LICENSE
 72e9a8892429877d3c880dcd79c0166178a911731c87fd7c5b1a6a2ef1e3540f  README.md
-fc9725fb864f1111344fc73d56be620adbd5a002a5dd61953bc898dbee3af5ad  THIRD_PARTY.md
+a60ba5a3576a5588cf0d7abdfb7b7229517d565a867d6c62f97345f63929144d  THIRD_PARTY.md
 76fc722c9960fa293f609174ffb4a76db753216ab32362519e94d67a8684157c  VERIFICATION.md
-b6071eab6e3b1c4e05a391b68f7b80284a994c34ac8ee4b67e063b133ec50816  recomplauncher.json
+2365ba6cdccf0aeda1497d3d0f768f8b76b2d51d8597c9da19e9c8203e406e1e  recomplauncher.json
 2c8366a6904174d6a607509d321f7af863977d7f72095177e73f345a5c8feb6a  release/LauncherView.cpp
 3acaa8aeb0e708950c79ea6d1a21c33b734f3bbc8405fdfda46327504c93db41  release/LauncherView.h
 75f0e992562c1bc15a91055a2d41bb2f53e07c95602da8a424f03f9685ad5e5f  release/LauncherWin.cpp
@@ -46,7 +46,7 @@ cf0fa68bd0ffce52abeba0b839755ba40bf318cd2e642bc25cea34930bb46338  scripts/mmx7-h
 e3197e21cdb65ea55f93b176406eaccdf60021b089075c8cbdcb676d7b36aa5f  scripts/prepare_linux.sh
 a7f1ff46938ffdf6e3e04dd1f3bdb51d5124ad2e5386ed980ac92aa329307dfa  scripts/prepare_windows.ps1
 5174267513f226a0daa24eaa926fefa18a1ed06ae2cefa89b25078c90c11ffed  scripts/update_runtime.py
-573cde8088100a98976442dce8f364c2a6074f32c52c57e9a03d2b1aa77b0639  src/ps2-native-recomp.txt
+007ed306cfb91c3e7c4cb0f3ffacc2211274261f2305977e68faa91509a34e8e  src/ps2-native-recomp.txt
 f3ea654977b0e4ff545af6c58c34401f933603c400d6a465d2bd3dd4377f40b6  src/ps2-native-recomp/CMakeLists.txt
 8b0e5c442c2875ef8f743c0cbaab71cadce9dc7d292f8c039a31e5ac2d8ba507  src/ps2-native-recomp/LICENSE
 f9c00947753f7ab2a2740c026bb555ae5eac5d2b8bdb46a4167b461f509347e1  src/ps2-native-recomp/cmake/embed.cmake
@@ -58,7 +58,7 @@ e38efd9dce96e4f92650f8c00cc124ed571c2a56d77fbb7b2982c6b9ade72fdc  src/ps2-native
 2490a30adf24d743bb4c83862350c86bf0c916c896f03bf289214d9646c75256  src/ps2-native-recomp/host/crash.hpp
 295249f6c92b6ab3630beb40416bf1fb03a3e4de3c889606b427503783af49e7  src/ps2-native-recomp/host/keymap.cpp
 9ae41f5d5d36376fc6e8f6d1948e90c4330e0e9a2a487af8225a1ff5978d6829  src/ps2-native-recomp/host/keymap.hpp
-9726215afd122aa43c2422584f1a9f71b331f76d42784c1536fb6134e99bc782  src/ps2-native-recomp/host/main.cpp
+41a8c42ae41e5a0ac42c7c66174cb09e8dc9100d8e65e537f0d5404ff82d7e3e  src/ps2-native-recomp/host/main.cpp
 3a35ceaa5f2cfe7cf32f309cf97e8a0b8bccb6f55c6f5b21b6de06c4bb7392aa  src/ps2-native-recomp/host/pad_test.cpp
 b48605c379dc707f799b2687a8adcfc6be224feb19d580506552f8ebc7d123ed  src/ps2-native-recomp/host/profile.cpp
 23214938df4390681005383b055da69b01f9e7b3a32acd29cd95430c575d511d  src/ps2-native-recomp/host/profile.hpp
@@ -115,7 +115,7 @@ da13620c6e79ae1b5c1f91678671e604d988aecfe3175a79d57cc3c1d01b0974  src/ps2-native
 6c59daeff273f183944187c3325c5fbdc8c04b761880a7d931eebf11919116cd  src/ps2-native-recomp/runtime/include/ps2/pace.hpp
 dedc99c192d967e0f0949b45434d6ac643060ba6b5c384019dadccd9586a65ed  src/ps2-native-recomp/runtime/include/ps2/state.hpp
 fb7c41d1c7e96bd247e679c7a27241d7ebb9294396f8134c9a7490a6fef0241c  src/ps2-native-recomp/runtime/include/ps2/state_request.hpp
-5c7567d55d8525d3e0688da1eaf14bfd373d4aca5418d4526cd2378bebd22885  src/ps2-native-recomp/runtime/include/ps2/system.hpp
+24aabbeb2d508bd806e61a41e57c7b9d256d6774787c2e9cfe98be073c4f49f0  src/ps2-native-recomp/runtime/include/ps2/system.hpp
 a5649af78d158f75cd2133dc19770fc5a0a6b9245ab84bf646e980ddbd5536ac  src/ps2-native-recomp/runtime/include/ps2/video.hpp
 8e398d600c8fc67597b95122710b65854f665bfaca3792aae3e7bbc29735c4d1  src/ps2-native-recomp/runtime/include/ps2/vu.hpp
 ab80ac6eafcade6d18b57f8eecb7ac1c3f67769b2b02fb692d21412ab2340aa9  src/ps2-native-recomp/runtime/include/ps2/vu_cut.hpp
@@ -137,7 +137,7 @@ e0913cd9a0db146f7b5a8b1fbc01910d94e83db6c73e7e6cc67d86c5cfdfe293  src/ps2-native
 0bede086a0614d7a75a955241d3c5be3afc5c691af65ca962ffb43f7a61f82fd  src/ps2-native-recomp/runtime/src/gs/gif.hpp
 b8a7e6dd94c460db56f6b57669d05a9ea6b22f79d55abf31afb40cf02041bfb4  src/ps2-native-recomp/runtime/src/gs/gpu/blit.wgsl
 312c9b13b34eb6343536a5d6fd5db497b003cf5915817e9708c3fd32143da931  src/ps2-native-recomp/runtime/src/gs/gpu/button_art.inc
-1484362c583b3e7350ed4f7cb39c16a00edd5549c0fda7eed6d6cd044b2c49f6  src/ps2-native-recomp/runtime/src/gs/gpu/buttons.inc
+21652f1d8e5e92dfa924d9e5da14c9bde767b1bd39d3f4db8ad43170c855b380  src/ps2-native-recomp/runtime/src/gs/gpu/buttons.inc
 6d3e9ece3bf0e91ca635b1ca9ad4353cd03b4abfc6a72786c3b2030235b2a3fc  src/ps2-native-recomp/runtime/src/gs/gpu/framegen.inc
 4fe8741d35cc717a197908c62302581efffc855a25877bee6077ac989a2f71b1  src/ps2-native-recomp/runtime/src/gs/gpu/gpu.cpp
 af4d89bb62c33ab176e4db4fb0831bc6d521571a8bf66cf7f290a7de8aa8872d  src/ps2-native-recomp/runtime/src/gs/gpu/gpu.hpp
@@ -159,7 +159,7 @@ b33d49740980d327468994a6b8926b68ce53be5628f3585b8929286ddb74cc51  src/ps2-native
 fcf0c2449cdf9c97fff79712fb5e384f680fa46aee10e5f069c4284fdb8d9128  src/ps2-native-recomp/runtime/src/gs/gpu/tiles.cpp
 5cc4ca92013415a91a74e15bc112bbbf9a2d2a2adb5be6937ebf9d4641869367  src/ps2-native-recomp/runtime/src/gs/gpu/tiles.hpp
 2e2e587e2ab9b25ec8aa6baeee5cef32ba559c9923753efb31b7abc91d2205a4  src/ps2-native-recomp/runtime/src/gs/gpu/trusted.hpp
-fa81ff84f5f59ee522d02eff3894462b1909228ca25de1150e22031ee32eb70b  src/ps2-native-recomp/runtime/src/gs/gs.cpp
+3c74c0a2bef40736833cd684078a3b42c48f4e22610cf28818bbcfdf67236186  src/ps2-native-recomp/runtime/src/gs/gs.cpp
 be7cf63905af2bab02028f8233efe2236c630803cfe794ecbdf0151fbae8debf  src/ps2-native-recomp/runtime/src/gs/gs.hpp
 5000cc56782e3bdc0ef7ffb20c4018b39b8dd6cabd0316a4c6baef4c920f06d9  src/ps2-native-recomp/runtime/src/gs/queue.cpp
 faa90b0023c93eed179af3cbc8774564f7233a80cfb70acefe1bb60653254e53  src/ps2-native-recomp/runtime/src/gs/queue.hpp
@@ -205,7 +205,7 @@ fbbffa5dd69c27a4fc9173f58cd2483fb6f6a0a30fe3c03d283d04958555e65a  src/ps2-native
 bac724f814d05a923ca09bb67ea317395fa5c7f0eea7ee6da3c1c1942df32c68  src/ps2-native-recomp/runtime/src/memory.cpp
 f1108d55c56ed7792cdb3f1ea838699621fc9f5e306e0cf4ffcb67f3ae49dca2  src/ps2-native-recomp/runtime/src/os.cpp
 d70d664758f467980a8cd32cb5cd57052e7ab51b229b7e966e2f6b8ef44c83dd  src/ps2-native-recomp/runtime/src/quick_keys.inc
-ca6dcceed40ec0390f78036120261e2b6d146a204e2fb8fb3c9c617997a4518d  src/ps2-native-recomp/runtime/src/system.cpp
+b0e3e76c89d5e79123f3001b4bfdbc5e99784647bce66c99a2a72fa70dcc2d45  src/ps2-native-recomp/runtime/src/system.cpp
 33186b459272af3451151651fe7d4a67031effd55d13fc71d2e04ad13b820ece  src/ps2-native-recomp/runtime/src/vif.cpp
 9ac231dacab7b70adb1cabb2661f6e04cecdd1aaff59a93e63508574dbde19a2  src/ps2-native-recomp/runtime/src/vif.hpp
 9421e6b4fbf55de80d424de9449597db58b681d492bc544df69df2add3a09f89  src/ps2-native-recomp/runtime/src/vu_jit.cpp
