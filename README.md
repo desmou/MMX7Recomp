@@ -1,9 +1,9 @@
 # Mega Man X7 Recomp
 
-[![Windows preview 0.1.2](https://img.shields.io/badge/Windows_preview-v0.1.2-blue)](https://github.com/desmou/MMX7Recomp/releases/tag/v0.1.2)
+[![Windows preview 0.1.3](https://img.shields.io/badge/Windows_preview-v0.1.3-blue)](https://github.com/desmou/MMX7Recomp/releases/tag/v0.1.3)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-**Mega Man X7** for PlayStation 2 runs natively on PC using a copy you build from your own disc, at up to 4K and 240 frames per second, with optional widescreen and HDR. Windows x64 is the supported platform for this preview; an experimental [Linux version](#linux) builds the game with your distribution's own compiler. [Download the Windows launcher](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.2/Mega-Man-X7-Recomp-Windows-x64.exe) · [Linux archive](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.2/Mega-Man-X7-Recomp-v0.1.2-Linux-x64.tar.gz) · [0.1.2 release notes](release/notes-0.1.2.md)
+**Mega Man X7** for PlayStation 2 runs natively on PC using a copy you build from your own disc, at up to 4K and 240 frames per second, with optional widescreen and HDR. Windows x64 is the supported platform for this preview; an experimental [Linux version](#linux) builds the game with your distribution's own compiler. [Download the Windows launcher](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.3/Mega-Man-X7-Recomp-Windows-x64.exe) · [Linux archive](https://github.com/desmou/MMX7Recomp/releases/download/v0.1.3/Mega-Man-X7-Recomp-v0.1.3-Linux-x64.tar.gz) · [0.1.3 release notes](release/notes-0.1.3.md)
 
 > **USA PlayStation 2 disc required.** Use an `.iso` image of your own disc, serial `SLUS-20487`. Convert a CHD or CSO copy to ISO first. The launcher contains no game data.
 
