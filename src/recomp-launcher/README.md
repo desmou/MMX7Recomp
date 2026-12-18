@@ -49,8 +49,11 @@ update-public-key.txt, launcher-catalogs.json, public-files.sha256), `recomplaun
 | `scripts`, `linux_scripts` | `scripts/prepare_windows.ps1`, … | The setup workers and game inputs players receive under `Source/` |
 | `picture` | `{"lines": 224, "ultrawide": true, "sizes": [6 labels]}` | One picture's height (each resolution step adds it), whether Ultrawide is offered, the resolution list's labels |
 | `display_hint` | | The text under the Display page's settings |
+| `disc_formats` | `["iso"]` | `["iso"]`, or `["cue", "bin", "iso"]` when the game's setup also reads a CUE with its BIN: the Choose ISO… or Choose disc… button, the file chooser, Home's line and the guide follow it |
+| `build_time` | `a few minutes` | How long the first build takes, in the Setup Guide |
+| `documents` | | Optional: files the release archives carry beside README.md (`VERIFICATION.md`, `tests/verify_player.py`, …) |
 | `options` | motion blur | The game's own on/off settings: `name` (the keys.ini line and the `--name=on\|off` Play option), `label`, `page` (`Display`, at most one; `Controls`, at most two), `default`, `choices` (`[value, label]` in list order) and an optional `menu` word for the Linux help |
-| `art` | | `title` (the two lines above RECOMP), `colors` (every colour the launcher draws: `#rrggbb`, or `#aarrggbb` for the artwork), `emblem` (`shapes` and `lines` around 0,0) and `icon` (facets on a 64-unit square) |
+| `art` | | `title` (the two lines above RECOMP), `recomp` (`large`: RECOMP as the title's third line; `small`: a line in the kicker's type), `colors` (every colour the launcher draws: `#rrggbb`, or `#aarrggbb` for the artwork), `emblem` (`shapes` and `lines` around 0,0, or around an optional `origin`), `hero` (Home's picture: the gradient's `angle`, the `emblems` placed on it as `[x, y, size, angle]`, and `backdrop` shapes behind its grid) and `icon` (facets on a 64-unit square) |
 
 `recomp_profile.check` lists what is missing or malformed. All art must be original: no logos, characters, box art or
 screenshots of the game.

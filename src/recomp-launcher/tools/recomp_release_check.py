@@ -361,7 +361,8 @@ def main():
     if unknown:
         parser.error(f"unknown platforms {unknown}; known: {sorted(PLATFORMS)}")
     version = args.version or (ROOT / "release/version.txt").read_text(encoding="ascii").split()[1]
-    catalogs = json.loads(args.catalogs.read_text(encoding="utf-8"))
+    # A game that records no catalog entries (no release/launcher-catalogs.json) is checked without them.
+    catalogs = json.loads(args.catalogs.read_text(encoding="utf-8")) if args.catalogs.is_file() else {}
     if not args.folder.is_dir():
         sys.exit(f"release check: {args.folder} is not a folder")
     problems, notes = check(args.folder, platforms, catalogs, version)
@@ -370,7 +371,9 @@ def main():
         print(f"  {name}")
     for note in notes:
         print(f"note: {note}")
-    if args.live:
+    if not catalogs:
+        print(f"note: no catalog entries to check ({args.catalogs.name} is absent)")
+    if args.live and catalogs:
         print("Live catalogs (a report only; this repository does not keep them):")
         for line in live_report(names, catalogs):
             print("  " + line)

@@ -22,6 +22,8 @@
     "sizes": ["1× (original)", "2× (480p)", "3×", "4× (720p)", "5× (1080p)", "6× (1440p and above)"]
   },
   "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their shape. Motion blur off shows each of the game's half-height pictures as it is.",
+  "disc_formats": ["iso"],
+  "build_time": "a few minutes",
   "options": [
     {
       "name": "motion_blur",
@@ -37,6 +39,7 @@
   ],
   "art": {
     "title": ["MEGA MAN", "X7"],
+    "recomp": "large",
     "colors": {
       "background": "#0a1420",
       "panel": "#0f1c2a",
@@ -119,6 +122,11 @@
           "points": [[0, 0], [19, -11]]
         }
       ]
+    },
+    "hero": {
+      "angle": 35,
+      "emblems": [[582, 268, 1.1, -18], [752, 196, 1.5, 12], [665, 221, 4.3, 0]],
+      "backdrop": []
     },
     "icon": [
       {

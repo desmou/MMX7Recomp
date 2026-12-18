@@ -80,6 +80,10 @@ def _points(value, where, least, most):
     return value
 
 
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def _text(value, where, pattern=r"[^\x00-\x1f\"\\@$`]+"):
     if not isinstance(value, str) or not re.fullmatch(pattern, value):
         raise ValueError(f"{PROFILE}: {where} is missing or has characters the launcher cannot carry")
@@ -90,7 +94,8 @@ def check(profile):
     """The profile as read, once every key the launcher needs is there and well formed."""
     if not isinstance(profile, dict):
         raise ValueError(f"{PROFILE} must hold one object")
-    known = set(TEXT) | {"scripts", "linux_scripts", "picture", "display_hint", "options", "art"}
+    known = set(TEXT) | {"scripts", "linux_scripts", "picture", "display_hint", "options", "art", "disc_formats",
+                         "build_time", "documents"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
     for key in TEXT:
@@ -114,6 +119,13 @@ def check(profile):
     for n, label in enumerate(picture["sizes"]):
         _text(label, f"picture.sizes[{n}]")
     _text(profile.get("display_hint"), "display_hint")
+    if profile.get("disc_formats") not in (["iso"], ["cue", "bin", "iso"]):
+        raise ValueError(f"{PROFILE}: disc_formats is [\"iso\"], or [\"cue\", \"bin\", \"iso\"] when setup reads a CUE and its BIN")
+    _text(profile.get("build_time"), "build_time", r"[a-z][a-z ]*[a-z]")
+    documents = profile.get("documents", [])
+    if (not isinstance(documents, list) or len(set(documents)) != len(documents)
+            or any(not isinstance(n, str) or not re.fullmatch(r"(tests/)?[A-Za-z0-9_.-]+\.(md|py|txt)", n) for n in documents)):
+        raise ValueError(f"{PROFILE}: documents lists files the release archives carry beside README.md, at the top or in tests/")
     options = profile.get("options")
     if not isinstance(options, list):
         raise ValueError(f"{PROFILE}: options must be a list (empty for none)")
@@ -139,8 +151,10 @@ def check(profile):
     if sum(o["page"] == "Display" for o in options) > 1 or sum(o["page"] == "Controls" for o in options) > 2:
         raise ValueError(f"{PROFILE}: the Display page has room for one option and the Controls page for two")
     art = profile.get("art")
-    if not isinstance(art, dict) or set(art) != {"title", "colors", "emblem", "icon"}:
-        raise ValueError(f"{PROFILE}: art needs title, colors, emblem and icon")
+    if not isinstance(art, dict) or set(art) != {"title", "recomp", "colors", "emblem", "hero", "icon"}:
+        raise ValueError(f"{PROFILE}: art needs title, recomp, colors, emblem, hero and icon")
+    if art["recomp"] not in ("large", "small"):
+        raise ValueError(f"{PROFILE}: art.recomp is large (the title's third line) or small (a line in the kicker's type)")
     if not isinstance(art["title"], list) or len(art["title"]) != 2:
         raise ValueError(f"{PROFILE}: art.title is the two lines above RECOMP")
     for n, words in enumerate(art["title"]):
@@ -154,8 +168,10 @@ def check(profile):
     for key in TRANSLUCENT:
         _color(colors[key], True, f"art.colors.{key}")
     emblem = art["emblem"]
-    if not isinstance(emblem, dict) or set(emblem) != {"shapes", "lines"} or not emblem["shapes"]:
-        raise ValueError(f"{PROFILE}: art.emblem needs shapes and lines")
+    if not isinstance(emblem, dict) or not {"shapes", "lines"} <= set(emblem) <= {"shapes", "lines", "origin"} or not emblem["shapes"]:
+        raise ValueError(f"{PROFILE}: art.emblem needs shapes and lines (and may give the origin its points are drawn around)")
+    if "origin" in emblem:
+        _points([emblem["origin"]], "art.emblem.origin", 1, 1)
     for n, item in enumerate(emblem["shapes"]):
         if not isinstance(item, dict) or set(item) != {"color", "points"}:
             raise ValueError(f"{PROFILE}: art.emblem.shapes[{n}] needs color and points")
@@ -167,6 +183,22 @@ def check(profile):
             raise ValueError(f"{PROFILE}: art.emblem.lines[{n}] needs color, width and points")
         _color(item["color"], True, f"art.emblem.lines[{n}].color")
         _points(item["points"], f"art.emblem.lines[{n}].points", 2, 2)
+    hero = art["hero"]
+    if not isinstance(hero, dict) or set(hero) != {"angle", "emblems", "backdrop"}:
+        raise ValueError(f"{PROFILE}: art.hero needs angle (of the background's gradient), emblems and backdrop")
+    if not isinstance(hero["angle"], (int, float)) or isinstance(hero["angle"], bool) or not 0 <= hero["angle"] < 360:
+        raise ValueError(f"{PROFILE}: art.hero.angle is in degrees, 0 to 360")
+    if (not isinstance(hero["emblems"], list) or not 1 <= len(hero["emblems"]) <= 6
+            or any(not isinstance(e, list) or len(e) != 4 or any(not _number(v) for v in e) or not 0 < e[2] <= 10
+                   for e in hero["emblems"])):
+        raise ValueError(f"{PROFILE}: art.hero.emblems lists one to six [x, y, size, angle], drawn in that order")
+    if not isinstance(hero["backdrop"], list):
+        raise ValueError(f"{PROFILE}: art.hero.backdrop lists shapes drawn behind the grid (empty for none)")
+    for n, item in enumerate(hero["backdrop"]):
+        if not isinstance(item, dict) or set(item) != {"color", "points"}:
+            raise ValueError(f"{PROFILE}: art.hero.backdrop[{n}] needs color and points")
+        _color(item["color"], True, f"art.hero.backdrop[{n}].color")
+        _points(item["points"], f"art.hero.backdrop[{n}].points", 3, 32)
     icon = art["icon"]
     if not isinstance(icon, list) or not icon:
         raise ValueError(f"{PROFILE}: art.icon lists the icon's facets")
@@ -188,8 +220,14 @@ def windows_exe(profile):
     return profile["files"] + "-Windows-x64.exe"
 
 
+def cue(profile):
+    """Whether setup also reads a CUE sheet with its BIN."""
+    return "cue" in profile["disc_formats"]
+
+
 def iso_example(profile):
-    return re.sub(r"[^A-Za-z0-9]+", "-", profile["disc"]).strip("-") + ".iso"
+    """The disc image the Linux launcher's help names as an example."""
+    return re.sub(r"[^A-Za-z0-9]+", "-", profile["disc"]).strip("-") + (".cue" if cue(profile) else ".iso")
 
 
 def option_flag(option):
@@ -207,6 +245,7 @@ def tokens(profile):
     values.update({
         "WINDOWS_EXE": windows_exe(profile),
         "ISO_EXAMPLE": iso_example(profile),
+        "DISC_ARG": "disc.cue|.bin|.iso" if cue(profile) else "disc.iso",
         "LINES": str(profile["picture"]["lines"]),
         "ASPECTS": "4:3|16:9|ultrawide" if profile["picture"]["ultrawide"] else "4:3|16:9",
         "ULTRAWIDE_CASE": " ultrawide) set_key widescreen ultrawide ;;" if profile["picture"]["ultrawide"] else "",
@@ -265,10 +304,20 @@ def header(profile=None):
         f"#define GAME_KICKER_W {_wide(art['title'][0])}",
         f"#define GAME_NAME_W {_wide(art['title'][1])}",
         f"#define GAME_DISPLAY_HINT_W {_wide(p['display_hint'])}",
+        f"#define GAME_BUILD_TIME_W {_wide(p['build_time'])}",
+        "// The disc images setup reads (disc_formats): the button, the Home line, the file chooser's types and the guide.",
+        "#define GAME_CHOOSE_W " + ('L"Choose disc…"' if cue(p) else 'L"Choose ISO…"'),
+        "#define GAME_DISC_KIND_W " + ('L"Your CUE + BIN or ISO"' if cue(p) else 'L"ISO image of your own disc"'),
+        "#define GAME_DISC_PATTERN_W " + ('L" (*.cue, *.bin, *.iso)\\0*.cue;*.bin;*.iso\\0"' if cue(p)
+                                          else 'L" (*.iso)\\0*.iso\\0"'),
+        "#define GAME_DISC_CHOICE_W " + ('L"the CUE + BIN or ISO image of your"' if cue(p) else 'L"the image of your"'),
+        "#define GAME_DISC_OPEN_W " + ('L"the CUE beside its BIN, or an ISO made from your own"' if cue(p)
+                                       else 'L"the .iso image made from your own"'),
         "",
         "namespace game {",
         f"inline constexpr int picture_lines = {picture['lines']};",
         f"inline constexpr bool ultrawide = {'true' if picture['ultrawide'] else 'false'};",
+        f"inline constexpr bool recomp_small = {'true' if art['recomp'] == 'small' else 'false'};  // RECOMP under the title in the kicker's type",
         "inline constexpr const wchar_t* picture_sizes[6] = {" + ", ".join(_wide(s) for s in picture["sizes"]) + "};",
         "",
         "// A setting of the game's own, kept in keys.ini as \"name = on\" or \"name = off\".",
@@ -303,6 +352,8 @@ def header(profile=None):
               "// The emblem drawn on Home, around (0, 0): its faces, then the lines over them.",
               "struct Shape { unsigned color; int count; float points[8][2]; };",
               "struct Stroke { unsigned color; float width; float points[2][2]; };"]
+    origin = art["emblem"].get("origin", [0, 0])
+    lines.append(f"inline constexpr float emblem_origin[2] = {{{_float(origin[0])}, {_float(origin[1])}}};")
     shapes = art["emblem"]["shapes"]
     lines.append(f"inline constexpr std::array<Shape, {len(shapes)}> emblem_shapes{{{{")
     for s in shapes:
@@ -314,5 +365,18 @@ def header(profile=None):
     for s in strokes:
         points = ", ".join("{" + _float(x) + ", " + _float(y) + "}" for x, y in s["points"])
         lines.append(f"    Stroke{{{_argb(s['color'])}, {_float(s['width'])}, {{{points}}}}},")
+    lines.append("}};")
+    hero = art["hero"]
+    lines += ["", "// Home's picture: the gradient's angle, the emblems placed on it (x, y, size, angle) and shapes behind its grid.",
+              f"inline constexpr float hero_angle = {_float(hero['angle'])};",
+              "struct Placement { float x, y, size, angle; };",
+              f"inline constexpr std::array<Placement, {len(hero['emblems'])}> hero_emblems{{{{"]
+    for x, y, size, angle in hero["emblems"]:
+        lines.append(f"    Placement{{{_float(x)}, {_float(y)}, {_float(size)}, {_float(angle)}}},")
+    lines += ["}};", "struct Backdrop { unsigned color; int count; float points[32][2]; };",
+              f"inline constexpr std::array<Backdrop, {len(hero['backdrop'])}> hero_backdrop{{{{"]
+    for s in hero["backdrop"]:
+        points = ", ".join("{" + _float(x) + ", " + _float(y) + "}" for x, y in s["points"])
+        lines.append(f"    Backdrop{{{_argb(s['color'])}, {len(s['points'])}, {{{points}}}}},")
     lines += ["}};", "}  // namespace game", ""]
     return "\n".join(lines).encode("utf-8")

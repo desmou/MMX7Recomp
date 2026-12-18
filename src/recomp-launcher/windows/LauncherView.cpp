@@ -104,6 +104,8 @@ void emblem(Gdiplus::Graphics& g, float x, float y, float size, float angle) {
     g.TranslateTransform(x, y);
     g.RotateTransform(angle);
     g.ScaleTransform(size, size);
+    if (game::emblem_origin[0] || game::emblem_origin[1])
+        g.TranslateTransform(-game::emblem_origin[0], -game::emblem_origin[1]);
     for (const auto& face : game::emblem_shapes) {
         PointF points[8];
         for (int i = 0; i < face.count; ++i) points[i] = PointF(face.points[i][0], face.points[i][1]);
@@ -146,11 +148,17 @@ void input_devices(Gdiplus::Graphics& g) {
 void hero(Gdiplus::Graphics& g) {
     const auto zone = g.Save();
     g.SetClip(RectF(345, 19, 630, 474));
-    LinearGradientBrush wash(RectF(345, 19, 630, 475), Color(theme::hero_from), Color(theme::hero_to), 35.0f);
+    LinearGradientBrush wash(RectF(345, 19, 630, 475), Color(theme::hero_from), Color(theme::hero_to), game::hero_angle);
     g.FillRectangle(&wash, 345, 19, 630, 474);
     for (int x = 345; x < 975; x += 28)
         for (int y = 25; y < 493; y += 28)
             fill(g, Color(theme::hero_dots), float(x), float(y), 1.2f, 1.2f);
+    for (const auto& item : game::hero_backdrop) {  // the game's own shapes behind the grid
+        PointF points[32];
+        for (int i = 0; i < item.count; ++i) points[i] = PointF(item.points[i][0], item.points[i][1]);
+        SolidBrush b{Color(item.color)};
+        g.FillPolygon(&b, points, item.count);
+    }
     // A floor grid in perspective and a ring of ticks behind the emblems.
     for (int x = 115; x < 1240; x += 55)
         line(g, Color(theme::hero_grid), 1, 670.0f + (x - 670) * .26f, 318, float(x), 495);
@@ -182,9 +190,7 @@ void hero(Gdiplus::Graphics& g) {
         line(g, Color(i % 5 == 0 ? theme::tick_major : theme::tick_minor), 1, cx + cs * 128, cy + sn * 128,
              cx + cs * (128 + length), cy + sn * (128 + length));
     }
-    emblem(g, 582, 268, 1.1f, -18);
-    emblem(g, 752, 196, 1.5f, 12);
-    emblem(g, 665, 221, 4.3f, 0);
+    for (const auto& place : game::hero_emblems) emblem(g, place.x, place.y, place.size, place.angle);
     line(g, Color(theme::callout_line), 1, 755, 161, 791, 124);
     line(g, Color(theme::callout_line), 1, 791, 124, 820, 124);
     fill(g, Color(theme::callout_dot), 818, 122, 4, 4);
@@ -379,7 +385,8 @@ void draw_surface(HDC dc) {
     else {
         print(dc, 29, 40, 260, 22, action_font, GAME_KICKER_W, cyan);
         print(dc, 25, 66, 291, 53, title_font, GAME_NAME_W, white);
-        print(dc, 25, 108, 291, 53, title_font, L"RECOMP", white);
+        if (game::recomp_small) print(dc, 29, 125, 291, 27, action_font, L"RECOMP", secondary);
+        else print(dc, 25, 108, 291, 53, title_font, L"RECOMP", white);
         print(dc, 30, 169, 264, 19, mono_font, L"WINDOWS x64   /   v" LAUNCHER_VERSION_W, secondary);
     }
     if (page == Page::Home) {
@@ -388,7 +395,7 @@ void draw_surface(HDC dc) {
               white);
         print(dc, 375, 450, 574, 23, body_font,
               is_installed ? (portable_mode ? L"Portable installation" : L"Standard installation")
-                           : L"ISO image of your own disc  ·  built on this PC",
+                           : GAME_DISC_KIND_W L"  ·  built on this PC",
               secondary);
     } else {
         print(dc, 374, 49, 554, 45, heading_font, name_of(page), white);

@@ -481,12 +481,17 @@ DWORD finish() {
 }
 
 // RecompLauncher captures the prepare process's standard output and tracks Play until exit.
+void prune();
+// RecompLauncher's setup step. Once this version's build is ready, the builds of earlier versions go (prune), keeping
+// the newest of them, as a Portable installation does.
 int managed_prepare(const std::vector<std::wstring>& args) {
     fs::path image;
     if (args.size() == 2 && args[1].starts_with(L"--game=")) image = args[1].substr(7);
     else if (args.size() != 1) throw std::runtime_error("Use --prepare-content --game=PATH.");
     if (image.empty() && ready(region)) {
         std::puts("progress 1 Already built");
+        std::fflush(stdout);
+        prune();
         return 0;
     }
     // Without the image the build starts again from the copy an installation kept.
@@ -508,7 +513,9 @@ int managed_prepare(const std::vector<std::wstring>& args) {
         std::fflush(stdout);
     } while (state == WAIT_TIMEOUT);
     if (state != WAIT_OBJECT_0) throw std::runtime_error("Could not wait for disc setup.");
-    return int(finish());
+    DWORD code = finish();
+    if (!code) prune();
+    return int(code);
 }
 
 int managed_play(const std::vector<std::wstring>& args) {
@@ -690,10 +697,21 @@ void prune_builds() {
     for (const auto& l : launchers)
         if (l.number < own && (rollback ? l.number < rollback : l.build != current && l.build != before)) retire(l.folder);
 }
+// Under RecompLauncher each release replaces the last in one support folder of its own ({data}/cache/support/<digest>),
+// which only that release uses: the others go.
+void prune_support() {
+    std::error_code ec;
+    auto own = source.parent_path();
+    for (const auto& entry : fs::directory_iterator(own.parent_path(), ec))
+        if (entry.path() != own && build_name(entry.path().filename().wstring()) && entry.is_directory(ec)) retire(entry.path());
+}
 // Tidying never stops the launcher: what could not be removed now is left for the next time.
 void prune() {
-    if (managed || standalone || !ready(region)) return;
-    try { prune_builds(); } catch (...) {}
+    if (standalone || !ready(region)) return;
+    try {
+        prune_builds();
+        if (managed) prune_support();
+    } catch (...) {}
 }
 
 void item(HWND box, int value, const wchar_t* label) {
@@ -744,8 +762,8 @@ void refresh(const wchar_t* message = nullptr) {
     bool installed = current || !previous.empty();
     SetWindowTextW(status, message ? message : current ? GAME_TITLE_W L" is installed on this PC."
         : installed ? L"Use Update Game to build this version from your installed disc image."
-        : standalone ? L"Choose ISO… for a new installation, or use an existing Standard or Portable installation."
-        : L"Click Choose ISO… to select the image of your " GAME_DISC_W L" disc (" GAME_SERIAL_W L").");
+        : standalone ? GAME_CHOOSE_W L" for a new installation, or use an existing Standard or Portable installation."
+        : L"Click " GAME_CHOOSE_W L" to select " GAME_DISC_CHOICE_W L" " GAME_DISC_W L" disc (" GAME_SERIAL_W L").");
     bool idle = !child && !reserved;
     EnableWindow(action, current && idle);
     EnableWindow(choose_disc, idle && !current);
@@ -788,7 +806,7 @@ void click(bool disc = false, bool reuse = false, fs::path input = {}) {
     } else {
         if (ready(region) && input != region) { refresh(); return; }
         if (input.empty()) input = reuse ? previous : choose(main_window, L"Choose the image of your " GAME_DISC_W L" disc",
-                                                             GAME_SYSTEM_W L" disc images (*.iso)\0*.iso\0All files\0*.*\0");
+                                                             GAME_SYSTEM_W L" disc images" GAME_DISC_PATTERN_W L"All files\0*.*\0");
         if (input.empty()) return;
         if (!install_location(input)) return;
         read_settings();
@@ -871,7 +889,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(options, MF_STRING, 107, L"Choose Installation Folder…");
 
             action = view::button(Page::All, L"Play", IDOK, 28, 204, 265, 49);
-            choose_disc = view::button(Page::All, L"Choose ISO…", 106, 28, 204, 265, 49);
+            choose_disc = view::button(Page::All, GAME_CHOOSE_W, 106, 28, 204, 265, 49);
             rebuild = view::button(Page::All, L"Use existing installation…", 103, 28, 261, 265, 29);
             view::button(Page::All, L"Home", view::Home, 28, 306, 265, 34);
             view::button(Page::All, L"Graphics", view::Graphics, 28, 343, 265, 34);
@@ -912,7 +930,9 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                 return y;
             };
-            display_hint = view::label(Page::Display, L"", 376, own_settings(Page::Display, 402) - 1, 562, 44);
+            // The note fills the page below the settings, however many the game has.
+            const int hint_top = own_settings(Page::Display, 402) - 1;
+            display_hint = view::label(Page::Display, L"", 376, hint_top, 562, 489 - hint_top);
 
             picture_look = view::field(Page::Picture, L"Picture look", 112, 177);
             item(picture_look, 5, L"Sharp + smooth edges");
@@ -1055,12 +1075,12 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (LOWORD(wp) == 101) {
                 if (standalone)
                     MessageBoxW(h,
-                                L"Select Choose ISO… and open the .iso image made from your own " GAME_DISC_W L" "
+                                L"Select " GAME_CHOOSE_W L" and open " GAME_DISC_OPEN_W L" " GAME_DISC_W L" "
                                 L"disc (" GAME_SERIAL_W L").\n\n"
                                 L"Choose a writable folder. Portable keeps the game and saves together. Standard "
                                 L"adds a Start menu shortcut and stores your saves in your Windows profile.\n\n"
                                 L"Allow about 2 GB beyond the disc image and internet access for the first build, "
-                                L"which takes a few minutes. "
+                                L"which takes " GAME_BUILD_TIME_W L". "
                                 L"If the game is already installed, select Use existing installation… on Home.",
                                 L"Setup Guide", MB_OK | MB_ICONINFORMATION);
                 else

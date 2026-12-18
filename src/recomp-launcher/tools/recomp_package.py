@@ -196,10 +196,20 @@ def approved_source(root, worktree=False):
 
 
 def write_manifest(root):
-    """List every file Git would publish, with its digest. Anything that is not public source stops the run."""
-    names = subprocess.check_output(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    """List every file Git would publish, with its digest. Anything that is not public source stops the run. In an
+    unpacked source archive, which has no Git, the files of its top folder and of its source folders are listed."""
+    if (root / ".git").exists():
+        listing = subprocess.check_output(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+        names = [os.fsdecode(n) for n in listing.split(b"\0") if n]
+    else:
+        names = [p.name for p in root.iterdir() if p.is_file() and public(p.name)]
+        for parent in (".github", "src", "scripts", "release", "tests"):
+            for path in (root / parent).rglob("*"):
+                relative = path.relative_to(root).as_posix()
+                if path.is_file() and "__pycache__" not in path.parts and relative != MANIFEST:
+                    names.append(relative)
     rows = []
-    for name in sorted(os.fsdecode(n) for n in names.split(b"\0") if n):
+    for name in sorted(names):
         if name == MANIFEST or not (root / name).exists():
             continue
         if not public(name):
@@ -259,7 +269,10 @@ def runtime_revision(files):
 
 
 def player_documents(source, version):
-    return {name: source[name] for name in ("README.md", "THIRD_PARTY.md", "LICENSE", f"release/notes-{version}.md")}
+    """What the release archives carry for players to read: the guide, notices, license and release notes, and the
+    documents the game's profile adds (documents)."""
+    names = ("README.md", *GAME.get("documents", []), "THIRD_PARTY.md", "LICENSE", f"release/notes-{version}.md")
+    return {name: source[name] for name in names}
 
 
 def done_paths(revision):

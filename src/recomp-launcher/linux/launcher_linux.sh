@@ -25,7 +25,11 @@ translator="$source_dir/ps2-native-recomp"
 
 # Player data: Data beside the launcher for a portable copy, otherwise the XDG data folder. @@ENV@@_DATA wins over both, and
 # RecompLauncher's own data folder (RECOMPLAUNCHER_DATA, its {data}) over everything.
-if [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then data="$RECOMPLAUNCHER_DATA"
+if [ -n "${RECOMPLAUNCHER_DATA:-}" ]; then
+  data="$RECOMPLAUNCHER_DATA"
+  # Under RecompLauncher everything the game makes stays in its {data}, the downloaded graphics library too ({data}/cache,
+  # which its save backups leave out), as the Windows launcher keeps its tools there.
+  export @@ENV@@_TOOL_CACHE="$data/cache/tools"
 elif [ -n "${@@ENV@@_DATA:-}" ]; then data="$@@ENV@@_DATA"
 elif [ -d "$dir/Data" ]; then data="$dir/Data"
 else data="${XDG_DATA_HOME:-$HOME/.local/share}/$id"
@@ -35,7 +39,7 @@ usage() {
   cat << EOF
 $app for Linux
 
-  $(basename "$0") setup <disc.iso> [--portable] [--no-shortcut]
+  $(basename "$0") setup <@@DISC_ARG@@> [--portable] [--no-shortcut]
                        check your @@DISC@@ disc image ($serial) and build the game from it
   $(basename "$0") [play] [--fullscreen] [--scale=1-6] [--fps=off|120|180|240] [--aspect=@@ASPECTS@@] [...]
                        start the game (the default); a setting given here is kept in keys.ini
@@ -99,7 +103,7 @@ run_setup() {
 
 # RecompLauncher's setup step (recomplauncher.json's prepare): it reads the worker's own progress and wrong-input lines, so
 # they go to it unfiltered, with the whole output also in the log. Without --game (the launcher no longer has the image),
-# the build is made again from the image an installation kept.
+# a finished build is kept as it is, and otherwise the build is made again from the image an installation kept.
 managed_prepare() {
   local image= arg target code=0
   for arg in "$@"; do
@@ -108,6 +112,7 @@ managed_prepare() {
       *) echo "Linux setup: unknown option $arg. Use --prepare-content --game=PATH." >&2; return 2 ;;
     esac
   done
+  if [ -z "$image" ] && ready "$region"; then echo "progress 1 Already built"; return 0; fi
   mkdir -p "$data/logs"
   local args=()
   if [ -n "$image" ]; then
@@ -246,6 +251,9 @@ play() {
   done
   # For tests: more ps2run arguments, separated by spaces (--frames 600 ends the run by itself).
   read -r -a extra <<< "${@@ENV@@_GAME_ARGS:-}"
+  # The window's title, as the Windows launcher sets it; @@ENV@@_NO_AUDIO=1 plays without sound (tests).
+  export PS2_WINDOW_TITLE="@@TITLE@@"
+  [ "${@@ENV@@_NO_AUDIO:-}" != 1 ] || export SDL_AUDIODRIVER=dummy
   cd "$region"
   echo "Starting $app (log: $data/logs/play.log)"
   exec "./$runner" --disc @@GAME_DIR@@/disc.iso --game-dir @@GAME_DIR@@ "$window" --quick-dir "$data" \

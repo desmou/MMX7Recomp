@@ -26,7 +26,8 @@ SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "WindowsBundle.cpp", "WindowsU
 
 def example():
     """A game that does not exist, unlike any of the real ones where it can be: 448 lines, no ultrawide, two own
-    settings on the Controls page and none on Display."""
+    settings on the Controls page and none on Display, CUE + BIN discs, a small RECOMP line, one emblem drawn around
+    (32, 32) and shapes behind Home's grid."""
     colors = {key: "#203040" for key in recomp_profile.OPAQUE}
     colors.update({key: "#80506070" for key in recomp_profile.TRANSLUCENT})
     return {
@@ -50,6 +51,9 @@ def example():
         "picture": {"lines": 448, "ultrawide": False,
                     "sizes": ["1x", "2x", "3x (1080p)", "4x", "5x", "6x"]},
         "display_hint": "Widescreen shows more of each room.",
+        "disc_formats": ["cue", "bin", "iso"],
+        "build_time": "around ten minutes",
+        "documents": ["VERIFICATION.md", "tests/verify_player.py"],
         "options": [
             {"name": "free_camera", "label": "Free camera", "page": "Controls", "default": "off",
              "choices": [["off", "Off (as the game had it)"], ["on", "On (right stick)"]], "menu": "free camera"},
@@ -58,9 +62,13 @@ def example():
         ],
         "art": {
             "title": ["EXAMPLE", "QUEST"],
+            "recomp": "small",
             "colors": colors,
-            "emblem": {"shapes": [{"color": "#ff112233", "points": [[0, -40], [35, 20], [-35, 20]]}],
-                       "lines": [{"color": "#c0445566", "width": 1.5, "points": [[-50, 30], [50, 30]]}]},
+            "emblem": {"shapes": [{"color": "#ff112233", "points": [[32, -8], [67, 52], [-3, 52]]}],
+                       "lines": [{"color": "#c0445566", "width": 1.5, "points": [[-18, 62], [82, 62]]}],
+                       "origin": [32, 32]},
+            "hero": {"angle": 75, "emblems": [[665, 217, 4.2, -4]],
+                     "backdrop": [{"color": "#f0292f2b", "points": [[345, 282], [975, 236], [975, 342], [345, 342]]}]},
             "icon": [{"color": "#336699", "points": [[8, 8], [56, 8], [32, 56]]}],
         },
     }
@@ -76,8 +84,15 @@ def with_display_option():
 
 
 def without_options():
+    """The third shape: no settings of the game's own, ISO only, a large RECOMP line, three emblems and no backdrop."""
     profile = example()
     profile["options"] = []
+    profile["disc_formats"] = ["iso"]
+    profile.pop("documents")
+    profile["art"]["recomp"] = "large"
+    profile["art"]["emblem"].pop("origin")
+    profile["art"]["hero"] = {"angle": 35, "emblems": [[582, 268, 1.1, -18], [752, 196, 1.5, 12], [665, 221, 4.3, 0]],
+                              "backdrop": []}
     return profile
 
 
@@ -113,6 +128,19 @@ class Profile(unittest.TestCase):
             "script outside scripts/": changed(lambda p: p["scripts"].append("release/x.py")),
             "no Windows worker": changed(lambda p: p["scripts"].remove("scripts/prepare_windows.ps1")),
             "no Linux worker": changed(lambda p: p.update(linux_scripts=["scripts/other.sh"])),
+            "BIN without CUE": changed(lambda p: p.update(disc_formats=["bin", "iso"])),
+            "no disc formats": changed(lambda p: p.pop("disc_formats")),
+            "build time in capitals": changed(lambda p: p.update(build_time="Ten minutes")),
+            "document outside": changed(lambda p: p.update(documents=["release/notes.md"])),
+            "repeated document": changed(lambda p: p.update(documents=["VERIFICATION.md", "VERIFICATION.md"])),
+            "RECOMP style": changed(lambda p: p["art"].update(recomp="medium")),
+            "no hero": changed(lambda p: p["art"].pop("hero")),
+            "seven emblems": changed(lambda p: p["art"]["hero"].update(emblems=[[0, 0, 1, 0]] * 7)),
+            "emblem of size 0": changed(lambda p: p["art"]["hero"].update(emblems=[[0, 0, 0, 0]])),
+            "angle past 360": changed(lambda p: p["art"]["hero"].update(angle=400)),
+            "backdrop of 33 points": changed(lambda p: p["art"]["hero"]["backdrop"][0].update(points=[[n, n] for n in range(33)])),
+            "opaque backdrop colour": changed(lambda p: p["art"]["hero"]["backdrop"][0].update(color="#292f2b")),
+            "origin of two points": changed(lambda p: p["art"]["emblem"].update(origin=[[1, 1], [2, 2]])),
         }
         for what, profile in bad.items():
             with self.subTest(what), self.assertRaises(ValueError):
@@ -136,9 +164,18 @@ class Profile(unittest.TestCase):
         self.assertIn("free camera, keys", text)
         self.assertIn("448", text)
         self.assertNotIn("ultrawide) set_key", text)
+        self.assertIn("setup <disc.cue|.bin|.iso>", text)
+        self.assertIn("setup /path/to/Example-Quest-Europe.cue", text)
+        self.assertIn('export PS2_WINDOW_TITLE="Example Quest"', text)
+        self.assertIn('export EXQ_TOOL_CACHE="$data/cache/tools"', text)
+        self.assertIn('[ "${EXQ_NO_AUDIO:-}" != 1 ] || export SDL_AUDIODRIVER=dummy', text)
+        self.assertIn('if [ -z "$image" ] && ready "$region"; then echo "progress 1 Already built"; return 0; fi', text)
         wide = recomp_profile.render(template, with_display_option()).decode("utf-8")
         self.assertIn("ultrawide) set_key widescreen ultrawide", wide)
         self.assertNotIn("--free-camera", wide)
+        iso = recomp_profile.render(template, without_options()).decode("utf-8")
+        self.assertIn("setup <disc.iso>", iso)
+        self.assertIn("setup /path/to/Example-Quest-Europe.iso", iso)
 
     def test_an_unknown_token_stops_the_build(self):
         with self.assertRaises(ValueError):
@@ -153,10 +190,24 @@ class Profile(unittest.TestCase):
                      '{L"Off (as the game had it)", L"On (right stick)"}, {0, 1}},',
                      "inline constexpr COLORREF panel = RGB(32, 48, 64);",
                      "inline constexpr unsigned ring = 0x80506070u;  // ARGB",
-                     "Shape{0xFF112233u, 3, {{0.0f, -40.0f}, {35.0f, 20.0f}, {-35.0f, 20.0f}}},",
-                     "Stroke{0xC0445566u, 1.5f, {{-50.0f, 30.0f}, {50.0f, 30.0f}}},"):
+                     "Shape{0xFF112233u, 3, {{32.0f, -8.0f}, {67.0f, 52.0f}, {-3.0f, 52.0f}}},",
+                     "Stroke{0xC0445566u, 1.5f, {{-18.0f, 62.0f}, {82.0f, 62.0f}}},",
+                     "inline constexpr float emblem_origin[2] = {32.0f, 32.0f};",
+                     '#define GAME_BUILD_TIME_W L"around ten minutes"',
+                     '#define GAME_CHOOSE_W L"Choose disc…"',
+                     '#define GAME_DISC_KIND_W L"Your CUE + BIN or ISO"',
+                     '#define GAME_DISC_PATTERN_W L" (*.cue, *.bin, *.iso)\\0*.cue;*.bin;*.iso\\0"',
+                     "inline constexpr bool recomp_small = true;",
+                     "inline constexpr float hero_angle = 75.0f;",
+                     "inline constexpr std::array<Placement, 1> hero_emblems{{",
+                     "    Placement{665.0f, 217.0f, 4.2f, -4.0f},",
+                     "    Backdrop{0xF0292F2Bu, 4, {{345.0f, 282.0f}, {975.0f, 236.0f}, {975.0f, 342.0f}, {345.0f, 342.0f}}},"):
             self.assertIn(line, text)
-        self.assertIn("std::array<Option, 0> options{{", recomp_profile.header(without_options()).decode("utf-8"))
+        plain = recomp_profile.header(without_options()).decode("utf-8")
+        for line in ("std::array<Option, 0> options{{", '#define GAME_CHOOSE_W L"Choose ISO…"',
+                     '#define GAME_DISC_PATTERN_W L" (*.iso)\\0*.iso\\0"', "inline constexpr bool recomp_small = false;",
+                     "inline constexpr float emblem_origin[2] = {0.0f, 0.0f};", "std::array<Backdrop, 0> hero_backdrop{{"):
+            self.assertIn(line, plain)
 
 
 class Sources(unittest.TestCase):
