@@ -13,7 +13,6 @@
 
 namespace updates {
 namespace {
-constexpr auto prefs = L"Software\\Mega Man X7 Recomp";
 HANDLE check_process, cancel_event, finished;
 HWND parent;
 bool quiet;
@@ -28,7 +27,7 @@ std::wstring event_name(DWORD pid, DWORD sequence) {
 DWORD setting(const wchar_t* name, DWORD fallback) {
     if (portable) return GetPrivateProfileIntW(L"Launcher", name, fallback, ini.c_str());
     DWORD value, bytes = sizeof(value);
-    return RegGetValueW(HKEY_CURRENT_USER, prefs, name, RRF_RT_REG_DWORD, nullptr, &value, &bytes) == ERROR_SUCCESS ? value : fallback;
+    return RegGetValueW(HKEY_CURRENT_USER, bundle::registry_key().c_str(), name, RRF_RT_REG_DWORD, nullptr, &value, &bytes) == ERROR_SUCCESS ? value : fallback;
 }
 void record(const wchar_t* name, DWORD value) {
     if (portable) {
@@ -37,7 +36,7 @@ void record(const wchar_t* name, DWORD value) {
             throw std::runtime_error("Could not save the portable update settings.");
         return;
     }
-    if (RegSetKeyValueW(HKEY_CURRENT_USER, prefs, name, REG_DWORD, &value, sizeof(value)) != ERROR_SUCCESS)
+    if (RegSetKeyValueW(HKEY_CURRENT_USER, bundle::registry_key().c_str(), name, REG_DWORD, &value, sizeof(value)) != ERROR_SUCCESS)
         throw std::runtime_error("Could not save the update settings.");
 }
 void dismissed() { SetEvent(finished); }
@@ -138,7 +137,10 @@ int worker(HWND owner, bool manual, DWORD sequence) {
     }
     win_sparkle_config_methods_t config{config_read, config_write, config_delete, nullptr};
     if (portable) win_sparkle_set_config_methods(&config);
-    else win_sparkle_set_registry_path("Software\\Mega Man X7 Recomp\\WinSparkle");
+    else {
+        auto key = bundle::registry_key() + L"\\WinSparkle";
+        win_sparkle_set_registry_path(std::string(key.begin(), key.end()).c_str());
+    }
     win_sparkle_set_app_details(L"Mega Man X7 Recomp", L"Mega Man X7 Recomp", MMX7_VERSION_W);
     win_sparkle_set_app_build_version(MMX7_BUILD_W);
     win_sparkle_set_appcast_url(MMX7_FEED);

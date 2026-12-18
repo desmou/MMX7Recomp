@@ -7,6 +7,8 @@ $ErrorActionPreference = 'Stop'
 $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath"
 [AppContext]::SetSwitch('Switch.System.IO.UseLegacyPathHandling', $false)
 [AppContext]::SetSwitch('Switch.System.IO.BlockLongPaths', $false)
+# MMX7_TEST_ACCOUNT, a folder, moves the registration and the Start menu shortcut aside for tests (the launcher reads it too).
+$script:RegistryKey = if ($env:MMX7_TEST_ACCOUNT) { 'Software\Mega Man X7 Recomp (test)' } else { 'Software\Mega Man X7 Recomp' }
 
 function Get-InstallFolder([string]$Path) {
     $value = $Path.Trim()
@@ -139,7 +141,7 @@ function Select-InstallFolder($Standard, $Portable, $InitialMode, $InitialFolder
 function Get-RegisteredPlayer($Registry, $DefaultFolder) {
     $fallback = [pscustomobject]@{ Build = 0; Folder = $DefaultFolder }
     if (!$Registry) { return $fallback }
-    try { $key = $Registry.OpenSubKey('Software\Mega Man X7 Recomp') }
+    try { $key = $Registry.OpenSubKey($script:RegistryKey) }
     catch [System.Security.SecurityException] { return $fallback }
     catch [System.UnauthorizedAccessException] { return $fallback }
     if (!$key) { return $fallback }
@@ -273,7 +275,7 @@ function Install-Player($Archive, $Digest, [int]$Build, $Mode, $Folder, $Registr
         $link.WorkingDirectory = $target
         $link.IconLocation = "$launcher,0"
         $link.Save()
-        $key = $Registry.CreateSubKey('Software\Mega Man X7 Recomp')
+        $key = $Registry.CreateSubKey($script:RegistryKey)
         try {
             $key.SetValue('InstallDir', $root, 'String')
             $key.SetValue('InstalledBuild', $Build, 'DWord')
@@ -289,6 +291,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         if (![Environment]::Is64BitOperatingSystem) { throw 'The Windows preview requires an x64 PC.' }
         $reuseExisting = $Mode -eq 'Existing'
         $standard = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Mega Man X7 Recomp'
+        if ($env:MMX7_TEST_ACCOUNT) { $standard = Join-Path $env:MMX7_TEST_ACCOUNT 'Programs\Mega Man X7 Recomp' }
         $documents = [Environment]::GetFolderPath('MyDocuments')
         if (!$documents) { $documents = [Environment]::GetFolderPath('UserProfile') }
         $portableFolder = Join-Path $documents 'Mega Man X7 Recomp Portable'
@@ -314,7 +317,8 @@ if ($MyInvocation.InvocationName -ne '.') {
                 $registrationLock = [Threading.Mutex]::new($false, 'Local\MegaManX7RecompSetup')
                 try { [void]$registrationLock.WaitOne() } catch [Threading.AbandonedMutexException] {}
             }
-            $launcher = Install-Player $Archive $Digest $Build $Mode $Destination $registry $standard ([Environment]::GetFolderPath('Programs')) $LauncherFile $reuseExisting
+            $startPrograms = if ($env:MMX7_TEST_ACCOUNT) { Join-Path $env:MMX7_TEST_ACCOUNT 'Start Menu' } else { [Environment]::GetFolderPath('Programs') }
+            $launcher = Install-Player $Archive $Digest $Build $Mode $Destination $registry $standard $startPrograms $LauncherFile $reuseExisting
         } finally {
             if ($registrationLock) { $registrationLock.ReleaseMutex(); $registrationLock.Dispose() }
         }

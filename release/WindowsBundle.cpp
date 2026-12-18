@@ -28,6 +28,20 @@ std::wstring quote(const std::wstring& value) {
     return out + L'"';
 }
 
+fs::path test_account() {
+    DWORD size = GetEnvironmentVariableW(L"MMX7_TEST_ACCOUNT", nullptr, 0);
+    if (!size) return {};
+    std::wstring value(size, L'\0');
+    value.resize(GetEnvironmentVariableW(L"MMX7_TEST_ACCOUNT", value.data(), size));
+    fs::path folder = value;
+    if (!folder.is_absolute()) throw std::runtime_error("MMX7_TEST_ACCOUNT must name an absolute folder.");
+    return folder;
+}
+
+std::wstring registry_key() {
+    return test_account().empty() ? L"Software\\Mega Man X7 Recomp" : L"Software\\Mega Man X7 Recomp (test)";
+}
+
 namespace {
 struct Staging {
     fs::path path;

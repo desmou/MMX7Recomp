@@ -88,6 +88,7 @@ void paths() {
         if (FAILED(SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, roaming)))
             throw std::runtime_error("Windows could not locate this account's game settings.");
         user = fs::path(roaming) / app_name;
+        if (auto test = bundle::test_account(); !test.empty()) user = test / L"Roaming" / app_name;
     }
     if (installations.empty()) installations = data / L"Installations";
     auto tools = data / (managed ? L"cache/tools" : L"Tools");
@@ -545,18 +546,136 @@ int managed_play(const std::vector<std::wstring>& args) {
     return int(finish());
 }
 
-// An older launcher opened by hand hands over to the newest Standard installation.
-bool open_installed_version() {
-    constexpr auto prefs = L"Software\\Mega Man X7 Recomp";
-    DWORD build = 0, size = sizeof(build);
-    if (RegGetValueW(HKEY_CURRENT_USER, prefs, L"InstalledBuild", RRF_RT_REG_DWORD, nullptr, &build, &size) != ERROR_SUCCESS
-        || build <= MMX7_BUILD_NUMBER) return false;
+// The Standard installation registered in this Windows account: its folder and launcher number, or none if its
+// launcher is gone.
+struct Registered {
+    DWORD build = 0;
+    fs::path folder, exe;
+};
+Registered registered() {
+    auto prefs = bundle::registry_key();
+    Registered found;
+    DWORD size = sizeof(found.build);
+    if (RegGetValueW(HKEY_CURRENT_USER, prefs.c_str(), L"InstalledBuild", RRF_RT_REG_DWORD, nullptr, &found.build, &size) != ERROR_SUCCESS
+        || !found.build) return {};
     wchar_t base[32768];
     DWORD bytes = sizeof(base);
-    if (RegGetValueW(HKEY_CURRENT_USER, prefs, L"InstallDir", RRF_RT_REG_SZ, nullptr, base, &bytes) != ERROR_SUCCESS) return false;
-    auto exe = fs::path(base) / std::to_wstring(build) / (std::wstring(app_name) + L".exe");
-    if (!fs::path(base).is_absolute() || !fs::is_regular_file(exe)) return false;
+    if (RegGetValueW(HKEY_CURRENT_USER, prefs.c_str(), L"InstallDir", RRF_RT_REG_SZ, nullptr, base, &bytes) != ERROR_SUCCESS) return {};
+    found.folder = base;
+    found.exe = found.folder / std::to_wstring(found.build) / (std::wstring(app_name) + L".exe");
+    if (!found.folder.is_absolute() || !fs::is_regular_file(found.exe)) return {};
+    return found;
+}
+bool open(const fs::path& exe) {
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, nullptr, SW_SHOW)) > 32;
+}
+
+// An older launcher opened by hand hands over to the newest Standard installation.
+bool open_installed_version() {
+    auto installed = registered();
+    return installed.build > MMX7_BUILD_NUMBER && open(installed.exe);
+}
+
+// A downloaded launcher opened by hand, with a Standard installation on this PC, opens that installation instead of
+// offering a new one: at once if it is this version or newer, after asking if it is older (the update installs this
+// launcher beside it, which then builds the game again from the disc image the installation kept). No, or an
+// installation this account no longer has, leaves the choice of a new or portable installation.
+bool hand_over_to_installation() {
+    auto installed = registered();
+    if (!installed.build) return false;
+    if (installed.build >= MMX7_BUILD_NUMBER) return open(installed.exe);
+    if (FindWindowW(L"MegaManX7RecompLauncher", nullptr)) {
+        MessageBoxW(nullptr, L"Mega Man X7 Recomp is open. Close it, then open this launcher again to update your installation.",
+                    app_name, MB_ICONINFORMATION);
+        return true;
+    }
+    auto question = std::wstring(L"An earlier version of Mega Man X7 Recomp is installed on this PC, in\n") +
+        installed.folder.wstring() + L"\n\nUpdate it to " MMX7_VERSION_W L"? Your saves and settings are kept. If this "
+        L"version changes the game itself, it is built again once from the disc image your installation kept.\n\n"
+        L"Choose No to set up a separate installation instead.";
+    if (MessageBoxW(nullptr, question.c_str(), app_name, MB_YESNO | MB_ICONQUESTION) != IDYES) return false;
+    auto launcher = bundle::install(L"Standard", installed.folder);
+    if (launcher.empty()) return false;
+    bundle::open_launcher(launcher);
+    return true;
+}
+
+bool build_name(const std::wstring& name) {
+    return name.size() == 16 && name.find_first_not_of(L"0123456789abcdef") == std::wstring::npos;
+}
+int launcher_number(const std::wstring& name) {
+    if (name.empty() || name.size() > 9 || name[0] == L'0' || name.find_first_not_of(L"0123456789") != std::wstring::npos) return 0;
+    return std::stoi(name);
+}
+// A folder is renamed before it is removed: Windows refuses to rename one in use (a game or launcher running from it),
+// so nothing is removed from under a running program, and a removal cut short leaves no folder that looks whole.
+void retire(const fs::path& folder) {
+    std::error_code ec;
+    auto parked = folder.parent_path() / (L".old-" + folder.filename().wstring());
+    if (fs::exists(parked, ec)) return;
+    fs::rename(folder, parked, ec);
+    if (!ec) fs::remove_all(parked, ec);
+}
+
+// Once the game is built, an installation keeps that build and the one before it, so the previous version still
+// opens from its own launcher; older builds go, and in a Standard installation the launchers older than the previous
+// version's. Each launcher has its build's folder name compiled in. Builds in an installation that was moved, a
+// newer launcher's, and RecompLauncher's library are left alone.
+void prune_builds() {
+    std::error_code ec;
+    auto base = root.parent_path();
+    std::vector<std::wstring> builds;
+    std::vector<fs::path> leftovers;
+    for (const auto& entry : fs::directory_iterator(base, ec)) {
+        auto name = entry.path().filename().wstring();
+        if (name.starts_with(L".old-")) leftovers.push_back(entry.path());
+        else if (build_name(name) && entry.is_directory(ec)) builds.push_back(name);
+    }
+    auto current = root.filename().wstring();
+    std::wstring before;
+    struct Launcher { int number; fs::path folder; std::wstring build; };
+    std::vector<Launcher> launchers;
+    int own = 0, rollback = 0;
+    if (!portable) {
+        auto app = bundle::executable().parent_path();
+        own = launcher_number(app.filename().wstring());
+        if (own) {
+            for (const auto& entry : fs::directory_iterator(app.parent_path(), ec)) {
+                int number = launcher_number(entry.path().filename().wstring());
+                auto exe = entry.path() / (std::wstring(app_name) + L".exe");
+                if (!number || !fs::is_regular_file(exe, ec) || !fs::is_regular_file(entry.path() / L"installed.txt", ec)) continue;
+                if (number > own) return;  // a newer launcher looks after this installation
+                Launcher found{number, entry.path(), {}};
+                auto bytes = read_file(exe);
+                for (const auto& build : builds) {
+                    std::string needle;
+                    for (wchar_t c : build) { needle += static_cast<char>(c); needle += '\0'; }
+                    if (bytes.find(needle) != std::string::npos) { found.build = build; break; }
+                }
+                launchers.push_back(found);
+            }
+            for (const auto& l : launchers)
+                if (l.number < own && l.number > rollback && !l.build.empty() && l.build != current && ready(base / l.build / serial)) {
+                    rollback = l.number;
+                    before = l.build;
+                }
+        }
+    }
+    if (before.empty()) {
+        fs::path found;
+        find_previous(base, found);
+        if (!found.empty()) before = found.parent_path().filename().wstring();
+    }
+    for (const auto& folder : leftovers) fs::remove_all(folder, ec);
+    for (const auto& build : builds)
+        if (build != current && build != before) retire(base / build);
+    for (const auto& l : launchers)
+        if (l.number < own && (rollback ? l.number < rollback : l.build != current && l.build != before)) retire(l.folder);
+}
+// Tidying never stops the launcher: what could not be removed now is left for the next time.
+void prune() {
+    if (managed || standalone || !ready(region)) return;
+    try { prune_builds(); } catch (...) {}
 }
 
 void item(HWND box, int value, const wchar_t* label) {
@@ -971,6 +1090,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!pending_disc.empty()) click(true, false, pending_disc);
             else if (!managed && !standalone && !ready(region) && !previous.empty() && !fs::exists(root / L"setup.log"))
                 click(false, true);
+            else if (!child) prune();
             if (IsWindow(h) && !child && !standalone) updates::check(h, false);
             return 0;
         case WM_COPYDATA: {
@@ -1008,6 +1128,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 KillTimer(h, 1);
                 ShowWindow(h, SW_RESTORE);
                 read_settings();
+                if (!code && preparing) prune();
                 refresh(code ? L"The process stopped. Open Log for the error." :
                         preparing ? L"Setup complete. Select Play." : nullptr);
                 if (code && preparing) build_progress(true);
@@ -1078,9 +1199,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             else if (args[0] == L"--verify" && args.size() == 1) start(game(true), false, true);
             else throw std::runtime_error("Use --prepare IMAGE for first setup, --update-game to rebuild an installation, or --verify.");
             WaitForSingleObject(child, INFINITE);
-            return int(finish());
+            bool built = preparing;
+            DWORD code = finish();
+            if (!code && built) prune();
+            return int(code);
         }
         if (pending_disc.empty() && !portable && open_installed_version()) return 0;
+        if (standalone && args.empty() && hand_over_to_installation()) return 0;
         std::wstring window_class = L"MegaManX7RecompLauncher";
         if (portable) {
             auto folder = source.parent_path().wstring();
