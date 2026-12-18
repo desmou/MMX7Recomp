@@ -12,8 +12,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "release"))
+sys.path.insert(0, str(ROOT / "tests"))
 import package
 from check_history import check_history
+import shared_launcher_files as shared
 
 WORKER = ROOT / "scripts/prepare_windows.ps1"
 
@@ -208,8 +210,10 @@ class EmbeddedSource(unittest.TestCase):
             self.assertNotIn("motion_blur_off", "".join(line.split("#")[0] for line in (ROOT / "scripts" / name).read_text(encoding="ascii").splitlines()))
         keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
         self.assertIn('name == "motionblur"', keymap)
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
-        self.assertIn('"motionblur", now.blur ? "motion_blur = on" : "motion_blur = off"', launcher)
+        (blur,) = [o for o in package.GAME["options"] if o["name"] == "motion_blur"]
+        self.assertEqual((blur["page"], blur["default"]), ("Display", "on"))
+        self.assertIn('Option{"motionblur", "motion_blur", L"--motion-blur", L"Motion blur", launcher_view::Page::Display, 1,',
+                      shared.header())
         self.assertIn("half-height picture", (ROOT / "scripts/keys.ini").read_text(encoding="utf-8"))
         setting = next(s for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"] if s["id"] == "motion_blur")
         self.assertIn("half-height picture", setting["help"])
@@ -219,22 +223,21 @@ class EmbeddedSource(unittest.TestCase):
         # game has no look_at toggles for one.
         settings = [s["id"] for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"]]
         self.assertNotIn("free_camera", settings)
-        for name in ("release/LauncherWin.cpp", "release/launcher_linux.sh", "scripts/keys.ini", "scripts/build_game.sh"):
-            text = (ROOT / name).read_text(encoding="utf-8")
+        for name, text in (("the Windows launcher", shared.windows()), ("the Linux launcher", shared.linux()),
+                           *((name, (ROOT / name).read_text(encoding="utf-8")) for name in ("scripts/keys.ini", "scripts/build_game.sh"))):
             self.assertNotIn("free_camera", text, name)
             self.assertNotIn("free-camera", text, name)
             self.assertNotIn("look_at", text, name)
 
     def test_controls_page_starts_below_the_device_cards(self):
         # The Controls page draws a keyboard card and a controller card at the top; its fields start below them.
-        launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        launcher = shared.windows()
         self.assertIn("constexpr int controls_top = view::device_cards_bottom + 16;", launcher)
         placed = [s for s in launcher.split(";") if "view::" in s and "(Page::Controls," in s]
         self.assertEqual(len(placed), 5)
         for statement in placed:
             self.assertIn("controls_top", statement)
-        view = (ROOT / "release/LauncherView.cpp").read_text(encoding="utf-8")
-        self.assertIn("270, device_cards_bottom - 132);", view)
+        self.assertIn("270, device_cards_bottom - 132);", shared.view())
 
     def test_button_icons_reach_the_game_folder(self):
         art = (ROOT / package.VENDORED / "runtime/src/gs/gpu/button_art.inc").read_text(encoding="utf-8")
@@ -355,7 +358,7 @@ class Manifest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
-        cls.launcher = (ROOT / "release/LauncherWin.cpp").read_text(encoding="utf-8")
+        cls.launcher = shared.windows()
         cls.worker = WORKER.read_text(encoding="utf-8")
 
     def test_disc_matches_the_worker(self):
@@ -378,10 +381,11 @@ class Manifest(unittest.TestCase):
             self.assertRegex(path, r"^\{data\}/Installations/[0-9a-f]{16}/SLUS-20487/")
         # One list serves both systems, so it names only what both launchers' ready() look for.
         self.assertEqual([path.split("/SLUS-20487/")[1] for path in prepare["done"]], ["ready", "games/mmx7/disc.iso"])
-        linux = (ROOT / "release/launcher_linux.sh").read_text(encoding="utf-8")
+        linux = shared.linux()
         for name in ("ready", "games/mmx7/disc.iso"):
             self.assertIn(name, re.search(r"^ready\(\) \{.*\}$", linux, re.M)[0])
-        self.assertIn('L"games/mmx7/disc.iso"', self.launcher)
+        self.assertIn('#define GAME_GAME_DIR_W L"games/mmx7"', self.launcher)
+        self.assertIn('disc_image = GAME_GAME_DIR_W L"/disc.iso";', self.launcher)
         self.assertIn('region / L"ready"', self.launcher)
         # The Linux launcher answers RecompLauncher's commands, with the data folder RecompLauncher gives it.
         for text in ("--prepare-content) managed_prepare", "--play) play", "RECOMPLAUNCHER_DATA", "--game=*)"):
@@ -392,7 +396,8 @@ class Manifest(unittest.TestCase):
                                                    "saves": [{"path": "{data}/Memory Cards"}],
                                                    "logs": [{"path": "{data}/logs"}]})
         self.assertEqual(self.profile["saves"], ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"])
-        for text in ('L"Memory Cards/mmx7.ps2"', 'L"keys.ini"', 'data / L"logs"', 'data / L"Installations"'):
+        for text in ('(user / L"Memory Cards" / GAME_MEMORY_CARD_W)', '#define GAME_MEMORY_CARD_W L"mmx7.ps2"', 'L"keys.ini"',
+                     'data / L"logs"', 'data / L"Installations"'):
             self.assertIn(text, self.launcher)
 
     def test_every_setting_is_an_option_the_launcher_reads(self):
@@ -408,10 +413,16 @@ class Manifest(unittest.TestCase):
         for name, option, zero in (("papers", "--hdr-paper-white=", "windows"), ("peaks", "--hdr-peak=", "off")):
             values = re.search(r"const int " + name + r"\[\] = \{([0-9, ]+)\};", self.launcher).group(1)
             accepted |= {option + (n.strip() if n.strip() != "0" else zero) for n in values.split(",")}
-        accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--motion-blur=on", "--motion-blur=off"}
+        accepted |= {"--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide"}
         accepted |= {"--button-prompts=" + word for word in words(self.launcher, "prompt_words")}
-        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on", "--motion-blur=on", "--motion-blur=off"):
+        for option in ("--aspect=4:3", "--aspect=16:9", "--aspect=ultrawide", "--hdr=off", "--hdr=on"):
             self.assertIn(f'L"{option}"', self.launcher)
+        # the game's own settings: --name=on and --name=off (game.h's options)
+        self.assertIn('arg == std::wstring(game::options[n].flag) + L"=on"', self.launcher)
+        for option in package.GAME["options"]:
+            flag = "--" + option["name"].replace("_", "-")
+            accepted |= {flag + "=on", flag + "=off"}
+            self.assertIn(f'L"{flag}"', self.launcher)
         seen = set()
         for setting in self.profile["settings"]:
             self.assertEqual(setting["in"], "args")
@@ -443,12 +454,13 @@ class Manifest(unittest.TestCase):
 
 class LauncherSources(unittest.TestCase):
     def test_names(self):
-        files = [ROOT / "release" / name for name in package.LAUNCHER + ("install_windows.ps1",)] + [WORKER]
-        for path in files:
-            source = path.read_text(encoding="utf-8")
+        files = {name: shared.source("windows/" + name) for name in package.LAUNCHER}
+        files.update({"game.h": shared.header(), "the installer": shared.installer(), "the Linux launcher": shared.linux(),
+                      WORKER.name: WORKER.read_text(encoding="utf-8")})
+        for name, source in files.items():
             for other in ("Galerians", "galerians", "GARecomp", "SLUS-20560", "SLUS_205.60", "Rion", "Command Mission", "MMXCM", "dolphin"):
-                self.assertNotIn(other, source, f"{path.name}: {other}")
-        installer = (ROOT / "release/install_windows.ps1").read_text(encoding="utf-8")
+                self.assertNotIn(other, source, f"{name}: {other}")
+        installer = shared.installer()
         self.assertIn(r"Source\scripts\prepare_windows.ps1", installer)
         self.assertIn("scripts/prepare_windows.ps1", package.SCRIPTS)
 

@@ -1,0 +1,154 @@
+{
+  "app": "Mega Man X7 Recomp",
+  "title": "Mega Man X7",
+  "disc": "Mega Man X7 (USA)",
+  "region": "USA",
+  "serial": "SLUS-20487",
+  "system": "PlayStation 2",
+  "repository": "desmou/MMX7Recomp",
+  "files": "Mega-Man-X7-Recomp",
+  "id": "mega-man-x7-recomp",
+  "env": "MMX7",
+  "short": "mmx7",
+  "names": "MegaManX7Recomp",
+  "game_dir": "games/mmx7",
+  "build_dir": "build/native-mmx7",
+  "memory_card": "mmx7.ps2",
+  "scripts": ["scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt", "scripts/mmx7-entries.txt", "scripts/mmx7-widescreen.txt", "scripts/mmx7-picture.txt", "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini"],
+  "linux_scripts": ["scripts/prepare_linux.sh"],
+  "picture": {
+    "lines": 224,
+    "ultrawide": true,
+    "sizes": ["1× (original)", "2× (480p)", "3×", "4× (720p)", "5× (1080p)", "6× (1440p and above)"]
+  },
+  "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their shape. Motion blur off shows each of the game's half-height pictures as it is.",
+  "options": [
+    {
+      "name": "motion_blur",
+      "label": "Motion blur",
+      "page": "Display",
+      "default": "on",
+      "menu": "motion blur",
+      "choices": [
+        ["on", "On (blended, as on a TV)"],
+        ["off", "Off (sharp motion)"]
+      ]
+    }
+  ],
+  "art": {
+    "title": ["MEGA MAN", "X7"],
+    "colors": {
+      "background": "#0a1420",
+      "panel": "#0f1c2a",
+      "input": "#162737",
+      "white": "#ebf2f8",
+      "secondary": "#a5b8c6",
+      "accent": "#64c8e1",
+      "action": "#ffbd55",
+      "action_pressed": "#eea240",
+      "action_hover": "#ffd17b",
+      "ink": "#171b21",
+      "card_rule": "#334d5e",
+      "frame_edge": "#2e4456",
+      "field_edge": "#364e60",
+      "sidebar_rule": "#2d4253",
+      "logo_mark": "#f56064",
+      "footer": "#111f2d",
+      "footer_rule": "#344a59",
+      "disabled_text": "#899aa8",
+      "disabled_accent": "#2b3a48",
+      "nav_current": "#1b3b4d",
+      "nav_pressed": "#233e50",
+      "nav_hover": "#203647",
+      "nav_rest": "#162737",
+      "nav_rule": "#3f5362",
+      "button_edge": "#3e5361",
+      "hero_from": "#ff102333",
+      "hero_to": "#ff0b1726",
+      "hero_dots": "#44597e91",
+      "hero_grid": "#4b2d546a",
+      "hero_rows": "#4a2d546a",
+      "halo": "#92115c7d",
+      "halo_edge": "#002e0f34",
+      "ring": "#ac2e617c",
+      "ring_light": "#d268bed7",
+      "ring_red": "#ebf55b5f",
+      "tick_major": "#a0805caa",
+      "tick_minor": "#46805caa",
+      "callout_line": "#b46ebad3",
+      "callout_dot": "#fc83cfe2",
+      "callout_low": "#966292b0",
+      "sidebar_from": "#ff162b3c",
+      "sidebar_to": "#ff0d1927",
+      "sidebar_corner": "#ff172c3d",
+      "sidebar_stripes": "#6e38586c"
+    },
+    "emblem": {
+      "shapes": [
+        {
+          "color": "#ffd6eef6",
+          "points": [[0, -22], [19, -11], [0, 0], [-19, -11]]
+        },
+        {
+          "color": "#ff46c4dc",
+          "points": [[19, -11], [19, 11], [0, 22], [0, 0]]
+        },
+        {
+          "color": "#ff184a78",
+          "points": [[0, 0], [0, 22], [-19, 11], [-19, -11]]
+        },
+        {
+          "color": "#ffffb24a",
+          "points": [[0, -15], [7, -11], [0, -7], [-7, -11]]
+        }
+      ],
+      "lines": [
+        {
+          "color": "#dcebf2f8",
+          "width": 0.45,
+          "points": [[0, 0], [0, 22]]
+        },
+        {
+          "color": "#c8ebf2f8",
+          "width": 0.35,
+          "points": [[-19, -11], [0, 0]]
+        },
+        {
+          "color": "#c8ebf2f8",
+          "width": 0.35,
+          "points": [[0, 0], [19, -11]]
+        }
+      ]
+    },
+    "icon": [
+      {
+        "color": "#0a1420",
+        "points": [[3, 0], [63, 0], [63, 53], [53, 63], [0, 63], [0, 4]]
+      },
+      {
+        "color": "#162737",
+        "points": [[3, 0], [51, 0], [0, 52], [0, 4]]
+      },
+      {
+        "color": "#f56064",
+        "points": [[47, 4], [59, 4], [56, 7], [44, 7]]
+      },
+      {
+        "color": "#d6eef6",
+        "points": [[32, 10], [51, 21], [32, 32], [13, 21]]
+      },
+      {
+        "color": "#46c4dc",
+        "points": [[51, 21], [51, 43], [32, 54], [32, 32]]
+      },
+      {
+        "color": "#184a78",
+        "points": [[32, 32], [32, 54], [13, 43], [13, 21]]
+      },
+      {
+        "color": "#ffb24a",
+        "points": [[32, 17], [39, 21], [32, 25], [25, 21]]
+      }
+    ]
+  }
+}

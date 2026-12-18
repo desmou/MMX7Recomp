@@ -15,15 +15,17 @@
 #include <dwmapi.h>
 #include <uxtheme.h>
 #include "channel.h"
+#include "game.h"
 
 namespace launcher_view {
 namespace {
 using namespace Gdiplus;
 constexpr int canvas_w = 1000, canvas_h = 570;
 constexpr int left = 322;
-constexpr COLORREF background = RGB(10, 20, 32), panel = RGB(15, 28, 42), input = RGB(22, 39, 55);
-constexpr COLORREF white = RGB(235, 242, 248), secondary = RGB(165, 184, 198), cyan = RGB(100, 200, 225);
-constexpr COLORREF gold = RGB(255, 189, 85), ink = RGB(23, 27, 33);
+namespace theme = game::theme;  // the game's colours (release/game.json)
+constexpr COLORREF background = theme::background, panel = theme::panel, input = theme::input;
+constexpr COLORREF white = theme::white, secondary = theme::secondary, cyan = theme::accent;
+constexpr COLORREF gold = theme::action, ink = theme::ink;
 struct Element {
     HWND window;
     Page page;
@@ -96,22 +98,21 @@ void shape(Gdiplus::Graphics& g, const Color& c, std::initializer_list<PointF> p
     g.FillPolygon(&b, points.begin(), static_cast<INT>(points.size()));
 }
 
-// The launcher's emblem (original placeholder artwork): an isometric cube of three faces, its edges lit, with an amber notch
-// cut into the top face, around (x, y).
+// The game's emblem (original artwork, release/game.json), around (x, y): its faces, then the lines over them.
 void emblem(Gdiplus::Graphics& g, float x, float y, float size, float angle) {
     const auto saved = g.Save();
     g.TranslateTransform(x, y);
     g.RotateTransform(angle);
     g.ScaleTransform(size, size);
-    const PointF top(0, -22), upper_right(19, -11), lower_right(19, 11), bottom(0, 22), lower_left(-19, 11),
-        upper_left(-19, -11), core(0, 0);
-    shape(g, Color(255, 214, 238, 246), {top, upper_right, core, upper_left});
-    shape(g, Color(255, 70, 196, 220), {upper_right, lower_right, bottom, core});
-    shape(g, Color(255, 24, 74, 120), {core, bottom, lower_left, upper_left});
-    shape(g, Color(255, 255, 178, 74), {PointF(0, -15), PointF(7, -11), PointF(0, -7), PointF(-7, -11)});
-    line(g, Color(220, 235, 242, 248), .45f, core.X, core.Y, bottom.X, bottom.Y);
-    line(g, Color(200, 235, 242, 248), .35f, upper_left.X, upper_left.Y, core.X, core.Y);
-    line(g, Color(200, 235, 242, 248), .35f, core.X, core.Y, upper_right.X, upper_right.Y);
+    for (const auto& face : game::emblem_shapes) {
+        PointF points[8];
+        for (int i = 0; i < face.count; ++i) points[i] = PointF(face.points[i][0], face.points[i][1]);
+        SolidBrush b{Color(face.color)};
+        g.FillPolygon(&b, points, face.count);
+    }
+    for (const auto& stroke : game::emblem_lines)
+        line(g, Color(stroke.color), stroke.width, stroke.points[0][0], stroke.points[0][1], stroke.points[1][0],
+             stroke.points[1][1]);
     g.Restore(saved);
 }
 
@@ -120,7 +121,7 @@ void input_devices(Gdiplus::Graphics& g) {
     Pen outline(stroke, 2);
     for (float x : {375.f, 661.f}) {
         fill(g, tint(color(input, COLOR_WINDOW)), x, 132, 270, device_cards_bottom - 132);
-        line(g, tint(color(RGB(51, 77, 94), COLOR_WINDOWTEXT)), 1, x, device_cards_bottom, x + 270, device_cards_bottom);
+        line(g, tint(color(theme::card_rule, COLOR_WINDOWTEXT)), 1, x, device_cards_bottom, x + 270, device_cards_bottom);
     }
     g.DrawRectangle(&outline, 392, 150, 47, 24);
     for (int row = 0; row < 2; ++row)
@@ -145,28 +146,28 @@ void input_devices(Gdiplus::Graphics& g) {
 void hero(Gdiplus::Graphics& g) {
     const auto zone = g.Save();
     g.SetClip(RectF(345, 19, 630, 474));
-    LinearGradientBrush wash(RectF(345, 19, 630, 475), Color(255, 16, 35, 51), Color(255, 11, 23, 38), 35.0f);
+    LinearGradientBrush wash(RectF(345, 19, 630, 475), Color(theme::hero_from), Color(theme::hero_to), 35.0f);
     g.FillRectangle(&wash, 345, 19, 630, 474);
     for (int x = 345; x < 975; x += 28)
         for (int y = 25; y < 493; y += 28)
-            fill(g, Color(68, 89, 126, 145), float(x), float(y), 1.2f, 1.2f);
-    // A floor grid in perspective and a ring of ticks behind the cubes.
+            fill(g, Color(theme::hero_dots), float(x), float(y), 1.2f, 1.2f);
+    // A floor grid in perspective and a ring of ticks behind the emblems.
     for (int x = 115; x < 1240; x += 55)
-        line(g, Color(75, 45, 84, 106), 1, 670.0f + (x - 670) * .26f, 318, float(x), 495);
+        line(g, Color(theme::hero_grid), 1, 670.0f + (x - 670) * .26f, 318, float(x), 495);
     for (int y : {331, 350, 378, 415, 458})
-        line(g, Color(74, 45, 84, 106), 1, 345, float(y), 975, float(y));
+        line(g, Color(theme::hero_rows), 1, 345, float(y), 975, float(y));
     GraphicsPath halo_path;
     halo_path.AddEllipse(492, 73, 355, 304);
     PathGradientBrush halo(&halo_path);
-    halo.SetCenterColor(Color(146, 17, 92, 125));
-    Color edge(0, 46, 15, 52);
+    halo.SetCenterColor(Color(theme::halo));
+    Color edge(theme::halo_edge);
     INT count = 1;
     halo.SetSurroundColors(&edge, &count);
     g.FillPath(&halo, &halo_path);
 
     const float cx = 667, cy = 223;
-    Pen ring(Color(172, 46, 97, 124), 1.25f), light(Color(210, 104, 190, 215), 2.3f),
-        red(Color(235, 245, 91, 95), 3);
+    Pen ring(Color(theme::ring), 1.25f), light(Color(theme::ring_light), 2.3f),
+        red(Color(theme::ring_red), 3);
     const auto orbit = g.Save();
     g.TranslateTransform(cx, cy);
     g.RotateTransform(-18);
@@ -178,21 +179,21 @@ void hero(Gdiplus::Graphics& g) {
     for (int i = 0; i < 60; ++i) {
         const float a = i * pi / 30, length = i % 5 == 0 ? 9.0f : 3.0f;
         const float cs = std::cos(a), sn = std::sin(a);
-        line(g, Color(i % 5 == 0 ? 160 : 70, 128, 92, 170), 1, cx + cs * 128, cy + sn * 128,
+        line(g, Color(i % 5 == 0 ? theme::tick_major : theme::tick_minor), 1, cx + cs * 128, cy + sn * 128,
              cx + cs * (128 + length), cy + sn * (128 + length));
     }
     emblem(g, 582, 268, 1.1f, -18);
     emblem(g, 752, 196, 1.5f, 12);
     emblem(g, 665, 221, 4.3f, 0);
-    line(g, Color(180, 110, 186, 211), 1, 755, 161, 791, 124);
-    line(g, Color(180, 110, 186, 211), 1, 791, 124, 820, 124);
-    fill(g, Color(252, 131, 207, 226), 818, 122, 4, 4);
-    line(g, Color(150, 98, 146, 176), 1, 584, 280, 546, 317);
-    line(g, Color(150, 98, 146, 176), 1, 546, 317, 519, 317);
+    line(g, Color(theme::callout_line), 1, 755, 161, 791, 124);
+    line(g, Color(theme::callout_line), 1, 791, 124, 820, 124);
+    fill(g, Color(theme::callout_dot), 818, 122, 4, 4);
+    line(g, Color(theme::callout_low), 1, 584, 280, 546, 317);
+    line(g, Color(theme::callout_low), 1, 546, 317, 519, 317);
     g.Restore(zone);
 }
 void frame(Gdiplus::Graphics& g) {
-    Color edge = tint(color(RGB(46, 68, 86), COLOR_WINDOWTEXT)), accent = tint(color(cyan, COLOR_HIGHLIGHT));
+    Color edge = tint(color(theme::frame_edge, COLOR_WINDOWTEXT)), accent = tint(color(cyan, COLOR_HIGHLIGHT));
     fill(g, tint(color(panel, COLOR_WINDOW)), 345, 19, 630, 474);
     if (page == Page::Home && !high_contrast) {
         if (backdrop.image)
@@ -245,16 +246,16 @@ bool visible(const Element& e) {
 }
 
 LRESULT CALLBACK hover_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR) {
-    if (msg == WM_MOUSEMOVE && !GetPropW(h, L"MMX7.Hover")) {
+    if (msg == WM_MOUSEMOVE && !GetPropW(h, L"Launcher.Hover")) {
         TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, h, 0};
         if (TrackMouseEvent(&track))
-            SetPropW(h, L"MMX7.Hover", reinterpret_cast<HANDLE>(1));
+            SetPropW(h, L"Launcher.Hover", reinterpret_cast<HANDLE>(1));
         InvalidateRect(h, nullptr, FALSE);
     } else if (msg == WM_MOUSELEAVE) {
-        RemovePropW(h, L"MMX7.Hover");
+        RemovePropW(h, L"Launcher.Hover");
         InvalidateRect(h, nullptr, FALSE);
     } else if (msg == WM_NCDESTROY) {
-        RemovePropW(h, L"MMX7.Hover");
+        RemovePropW(h, L"Launcher.Hover");
         RemoveWindowSubclass(h, hover_proc, id);
     }
     return DefSubclassProc(h, msg, wp, lp);
@@ -321,7 +322,7 @@ LRESULT CALLBACK field_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id,
         {
             Gdiplus::Graphics g(dc);
             g.SetSmoothingMode(SmoothingModeAntiAlias);
-            Pen edge(tint(focus ? cyan : RGB(54, 78, 96)), float(focus ? std::max(2, px(2)) : 1));
+            Pen edge(tint(focus ? cyan : theme::field_edge), float(focus ? std::max(2, px(2)) : 1));
             g.DrawRectangle(&edge, 0, 0, int(r.right - 1), int(r.bottom - 1));
             const float x = float(r.right - px(17)), y = float(r.bottom) / 2;
             Pen arrow(tint(enabled ? cyan : secondary), float(std::max(1, px(1))));
@@ -349,41 +350,41 @@ void draw_surface(HDC dc) {
         g.SetSmoothingMode(SmoothingModeAntiAlias);
         g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
         if (!high_contrast) {
-            LinearGradientBrush side(RectF(0, 0, left, 512), Color(255, 22, 43, 60), Color(255, 13, 25, 39),
+            LinearGradientBrush side(RectF(0, 0, left, 512), Color(theme::sidebar_from), Color(theme::sidebar_to),
                                      72.0f);
             g.FillRectangle(&side, 0, 0, left, 512);
-            shape(g, Color(255, 23, 44, 61), {{0, 0}, {202, 0}, {0, 199}});
+            shape(g, Color(theme::sidebar_corner), {{0, 0}, {202, 0}, {0, 199}});
             for (int n = 0; n < 4; ++n)
-                line(g, Color(110, 56, 88, 108), 1, 7 + n * 18.f, 0, 0, 7 + n * 18.f);
+                line(g, Color(theme::sidebar_stripes), 1, 7 + n * 18.f, 0, 0, 7 + n * 18.f);
         }
-        line(g, tint(color(RGB(45, 66, 83), COLOR_WINDOWTEXT)), 1, left, 0, left, 512);
+        line(g, tint(color(theme::sidebar_rule, COLOR_WINDOWTEXT)), 1, left, 0, left, 512);
         if (show_logo) {
             const float w = float(title_logo.image->GetWidth()), h = float(title_logo.image->GetHeight());
             const float fit = std::min(272.f / w, 145.f / h);
             g.DrawImage(title_logo.image.get(), RectF((left - w * fit) / 2, 91 - h * fit / 2, w * fit, h * fit));
         } else {
             fill(g, tint(color(cyan, COLOR_HIGHLIGHT)), 29, 31, 30, 3);
-            fill(g, tint(color(RGB(245, 96, 100), COLOR_WINDOWTEXT)), 63, 31, 15, 3);
+            fill(g, tint(color(theme::logo_mark, COLOR_WINDOWTEXT)), 63, 31, 15, 3);
         }
         frame(g);
         if (page == Page::Controls)
             input_devices(g);
-        fill(g, tint(color(RGB(17, 31, 45), COLOR_WINDOW)), 0, 512, canvas_w, 58);
-        line(g, tint(color(RGB(52, 74, 89), COLOR_WINDOWTEXT)), 1, 0, 512, canvas_w, 512);
+        fill(g, tint(color(theme::footer, COLOR_WINDOW)), 0, 512, canvas_w, 58);
+        line(g, tint(color(theme::footer_rule, COLOR_WINDOWTEXT)), 1, 0, 512, canvas_w, 512);
         fill(g, tint(color(is_installed ? cyan : gold, COLOR_HIGHLIGHT)), 28, 535, 7, 7);
     }
     if (show_logo)
-        text(dc, place(28, 169, 265, 19), mono_font, L"WINDOWS x64   /   v" MMX7_VERSION_W, secondary,
+        text(dc, place(28, 169, 265, 19), mono_font, L"WINDOWS x64   /   v" LAUNCHER_VERSION_W, secondary,
              DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     else {
-        print(dc, 29, 40, 260, 22, action_font, L"MEGA MAN", cyan);
-        print(dc, 25, 66, 291, 53, title_font, L"X7", white);
+        print(dc, 29, 40, 260, 22, action_font, GAME_KICKER_W, cyan);
+        print(dc, 25, 66, 291, 53, title_font, GAME_NAME_W, white);
         print(dc, 25, 108, 291, 53, title_font, L"RECOMP", white);
-        print(dc, 30, 169, 264, 19, mono_font, L"WINDOWS x64   /   v" MMX7_VERSION_W, secondary);
+        print(dc, 30, 169, 264, 19, mono_font, L"WINDOWS x64   /   v" LAUNCHER_VERSION_W, secondary);
     }
     if (page == Page::Home) {
-        print(dc, 375, backdrop.image && !high_contrast ? 381 : 36, 300, 25, mono_font, L"SLUS-20487   /   PLAYSTATION 2", cyan);
-        print(dc, 374, 407, 577, 38, heading_font, is_current ? L"Ready to play" : is_installed ? L"Game update" : L"USA disc setup",
+        print(dc, 375, backdrop.image && !high_contrast ? 381 : 36, 300, 25, mono_font, GAME_SERIAL_W L"   /   " GAME_SYSTEM_UPPER_W, cyan);
+        print(dc, 374, 407, 577, 38, heading_font, is_current ? L"Ready to play" : is_installed ? L"Game update" : GAME_REGION_W L" disc setup",
               white);
         print(dc, 375, 450, 574, 23, body_font,
               is_installed ? (portable_mode ? L"Portable installation" : L"Standard installation")
@@ -457,7 +458,7 @@ void theme_changed() {
         DeleteObject(footer_brush);
     panel_brush = CreateSolidBrush(color(panel, COLOR_WINDOW));
     input_brush = CreateSolidBrush(color(input, COLOR_WINDOW));
-    footer_brush = CreateSolidBrush(color(RGB(17, 31, 45), COLOR_WINDOW));
+    footer_brush = CreateSolidBrush(color(theme::footer, COLOR_WINDOW));
     for (const auto& e : elements)
         if (e.combo)
             SetWindowTheme(e.window, high_contrast ? nullptr : L"DarkMode_CFD", nullptr);
@@ -575,23 +576,23 @@ bool draw_item(const DRAWITEMSTRUCT& d) {
     const int id = d.CtlID;
     const bool primary = id == 1 || id == 106;
     const bool nav = id >= Home && id <= Build, tab = id >= Display && id <= Picture, current = active(id);
-    const bool hover = GetPropW(d.hwndItem, L"MMX7.Hover") != nullptr,
+    const bool hover = GetPropW(d.hwndItem, L"Launcher.Hover") != nullptr,
                pressed = (d.itemState & ODS_SELECTED) != 0;
     const bool sidebar = nav || primary || id == 103;
-    const auto bg = color(sidebar ? RGB(17, 31, 45) : panel, COLOR_WINDOW);
-    const auto fg = disabled  ? color(RGB(137, 154, 168), COLOR_GRAYTEXT)
+    const auto bg = color(sidebar ? theme::footer : panel, COLOR_WINDOW);
+    const auto fg = disabled  ? color(theme::disabled_text, COLOR_GRAYTEXT)
                     : primary ? color(ink, COLOR_HIGHLIGHTTEXT)
                     : current ? color(cyan, COLOR_HIGHLIGHTTEXT)
                               : color(white, COLOR_WINDOWTEXT);
-    const auto accent = disabled  ? color(RGB(43, 58, 72), COLOR_BTNFACE)
-                        : primary ? color(pressed ? RGB(238, 162, 64)
-                                          : hover ? RGB(255, 209, 123)
+    const auto accent = disabled  ? color(theme::disabled_accent, COLOR_BTNFACE)
+                        : primary ? color(pressed ? theme::action_pressed
+                                          : hover ? theme::action_hover
                                                   : gold,
                                           COLOR_HIGHLIGHT)
-                                  : color(current   ? RGB(27, 59, 77)
-                                          : pressed ? RGB(35, 62, 80)
-                                          : hover   ? RGB(32, 54, 71)
-                                                    : RGB(22, 39, 55),
+                                  : color(current   ? theme::nav_current
+                                          : pressed ? theme::nav_pressed
+                                          : hover   ? theme::nav_hover
+                                                    : theme::nav_rest,
                                           current ? COLOR_HIGHLIGHT : COLOR_BTNFACE);
     {
         Gdiplus::Graphics g(d.hDC);
@@ -610,10 +611,10 @@ bool draw_item(const DRAWITEMSTRUCT& d) {
             if (current)
                 fill(g, tint(color(cyan, COLOR_HIGHLIGHTTEXT)), 0, px(7), px(3), h - px(14));
             else
-                line(g, tint(color(RGB(63, 83, 98), COLOR_GRAYTEXT)), 1, 1, h - 1, w - 1, h - 1);
+                line(g, tint(color(theme::nav_rule, COLOR_GRAYTEXT)), 1, 1, h - 1, w - 1, h - 1);
         } else {
             fill(g, tint(accent), 0, 0, w, h);
-            Pen edge(tint(color(current ? cyan : RGB(62, 83, 97), COLOR_WINDOWTEXT)), 1);
+            Pen edge(tint(color(current ? cyan : theme::button_edge, COLOR_WINDOWTEXT)), 1);
             g.DrawRectangle(&edge, 0.f, 0.f, w - 1, h - 1);
             if (current && tab)
                 fill(g, tint(color(cyan, COLOR_HIGHLIGHTTEXT)), 0, h - px(3), w, px(3));
@@ -636,7 +637,7 @@ LRESULT colors(HDC dc, HWND h) {
     const bool footer = GetDlgCtrlID(h) == 150;
     const bool list = GetWindowLongPtrW(h, GWL_STYLE) & WS_POPUP;
     SetBkMode(dc, OPAQUE);
-    SetBkColor(dc, color(footer ? RGB(17, 31, 45) : list ? input : panel, COLOR_WINDOW));
+    SetBkColor(dc, color(footer ? theme::footer : list ? input : panel, COLOR_WINDOW));
     SetTextColor(
         dc, color(IsWindowEnabled(h) ? white : secondary, IsWindowEnabled(h) ? COLOR_WINDOWTEXT : COLOR_GRAYTEXT));
     return reinterpret_cast<LRESULT>(footer ? footer_brush : list ? input_brush : panel_brush);

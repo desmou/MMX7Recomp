@@ -149,7 +149,7 @@ From a tagged source archive or a clean checkout, run the following in the folde
 python release/package.py --fetch-windows-tools
 ```
 
-The packager verifies the pinned compiler download and writes the launcher, the RecompLauncher ZIP, the Linux archive and `SHA256SUMS` under `dist/`. The launcher embeds the translator's source from `src/` and the build scripts only. `python3 release/package.py --linux-only` writes just the Linux archive. `python release/check_release.py dist/<release folder>` checks a release before it is uploaded. `python release/update_tools.py sign dist/<release folder>` signs a release with the maintainer's private key and writes the `appcast.xml` that is uploaded with it. The private key never leaves the maintainer's PC.
+The packager verifies the pinned compiler download and writes the launcher, the RecompLauncher ZIP, the Linux archive and `SHA256SUMS` under `dist/`. The launcher embeds the translator's source from `src/` and the build scripts only. The launcher itself, its installer, the Linux launcher and the release tools are the shared launcher in `src/recomp-launcher` (the version `src/recomp-launcher.txt` names), with this game's names, settings and artwork from `release/game.json`. `python3 release/package.py --linux-only` writes just the Linux archive. `python release/check_release.py dist/<release folder>` checks a release before it is uploaded. `python release/update_tools.py sign dist/<release folder>` signs a release with the maintainer's private key and writes the `appcast.xml` that is uploaded with it. The private key never leaves the maintainer's PC.
 
 ## Contributing
 
