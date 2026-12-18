@@ -66,7 +66,9 @@ PRIVATE_SUFFIXES = {".iso", ".chd", ".cso", ".bin", ".cue", ".img", ".elf", ".ps
                     ".obj", ".zip", ".7z", ".png", ".jpg", ".wav", ".pss", ".afs"}
 # Public files outside src/ that are not .md, .py, .cpp, .h or .txt.
 PUBLIC_NAMES = {"recomplauncher.json", ".github/workflows/community.yml", "release/launcher-catalogs.json",
-                recomp_profile.PROFILE, *SCRIPTS, *LINUX_SCRIPTS}
+                recomp_profile.PROFILE, *SCRIPTS, *LINUX_SCRIPTS,
+                # where each game kept its own copy of the launcher before it was shared: its history holds them
+                "release/install_windows.ps1", "release/launcher_linux.sh", "tests/windows_install.ps1"}
 # What the copy of the shared launcher may hold: its sources, templates, tools and tests, as text.
 LAUNCHER_FOLDERS = {"windows", "linux", "tools", "tests"}
 LAUNCHER_KINDS = {".cpp", ".h", ".py", ".ps1", ".sh", ".md", ".txt", ".json"}

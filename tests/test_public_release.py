@@ -347,11 +347,16 @@ class EmbeddedSource(unittest.TestCase):
         package.check_profile(json.loads(self.source["recomplauncher.json"]), self.revision)
 
     def test_every_vendored_file_is_build_source(self):
-        # src/ps2-native-recomp.txt records which tagged version of the fork the folder is (scripts/update_runtime.py).
-        vendored = [name for name in self.source if name.startswith("src/") and name != package.VENDORED + ".txt"]
+        # src/ps2-native-recomp.txt records which tagged version of the fork the folder is (scripts/update_runtime.py), and
+        # src/recomp-launcher.txt which version of the shared launcher (scripts/update_launcher.py).
+        records = (package.VENDORED + ".txt", package.LAUNCHER_VENDOR + ".txt")
+        vendored = [name for name in self.source if name.startswith("src/") and name not in records]
         self.assertGreater(len(vendored), 250)
         for name in vendored:
-            self.assertTrue(name.startswith(package.VENDORED + "/") and package.allowed(name[len(package.VENDORED) + 1:]), name)
+            if name.startswith(package.LAUNCHER_VENDOR + "/"):
+                self.assertTrue(package.launcher_allowed(name[len(package.LAUNCHER_VENDOR) + 1:]), name)
+            else:
+                self.assertTrue(name.startswith(package.VENDORED + "/") and package.allowed(name[len(package.VENDORED) + 1:]), name)
 
 
 class Manifest(unittest.TestCase):
