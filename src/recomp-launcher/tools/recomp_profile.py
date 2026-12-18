@@ -161,7 +161,7 @@ def check(profile):
         _text(words, f"art.title[{n}]")
     colors = art["colors"]
     if not isinstance(colors, dict) or set(colors) != set(OPAQUE) | set(TRANSLUCENT):
-        missing, extra = sorted(set(OPAQUE) | set(TRANSLUCENT) - set(colors or {})), sorted(set(colors or {}) - set(OPAQUE) - set(TRANSLUCENT))
+        missing, extra = sorted((set(OPAQUE) | set(TRANSLUCENT)) - set(colors or {})), sorted(set(colors or {}) - set(OPAQUE) - set(TRANSLUCENT))
         raise ValueError(f"{PROFILE}: art.colors lacks {missing} or has unknown {extra}")
     for key in OPAQUE:
         _color(colors[key], False, f"art.colors.{key}")
