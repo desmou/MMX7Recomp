@@ -1,6 +1,6 @@
 # Credits and licenses
 
-The Windows launcher, packager, setup workers and player controls derive from [Mega Man X8 Recomp](https://github.com/desmou/MMX8Recomp), Contra: Shattered Soldier Recomp ([source](https://github.com/desmou/CSSRecomp)) and Galerians: Ash Recomp ([source](https://github.com/desmou/GARecomp)), GPL-3.0-only. Original author notices are retained. They are now the shared launcher of these projects, [desmou/recomp-launcher](https://github.com/desmou/recomp-launcher) (GPL-3.0-only), kept in `src/recomp-launcher` at the version `src/recomp-launcher.txt` names; this game supplies its names, settings and artwork in `release/game.json`. The launcher's cube artwork is an original placeholder, drawn in code from that file.
+The Windows launcher, packager, setup workers and player controls derive from [Mega Man X8 Recomp](https://github.com/desmou/MMX8Recomp), Contra: Shattered Soldier Recomp ([source](https://github.com/desmou/CSSRecomp)) and Galerians: Ash Recomp ([source](https://github.com/desmou/GARecomp)), GPL-3.0-only. Original author notices are retained. They are now a launcher these projects share (GPL-3.0-only), kept here in full in `src/recomp-launcher` at the version `src/recomp-launcher.txt` names; this game supplies its names, settings and artwork in `release/game.json`. The launcher's cube artwork is an original placeholder, drawn in code from that file.
 
 | Component | How this project uses it | Upstream |
 | --- | --- | --- |
