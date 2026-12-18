@@ -9,6 +9,7 @@ $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath"
 [AppContext]::SetSwitch('Switch.System.IO.BlockLongPaths', $false)
 # MMX7_TEST_ACCOUNT, a folder, moves the registration and the Start menu shortcut aside for tests (the launcher reads it too).
 $script:RegistryKey = if ($env:MMX7_TEST_ACCOUNT) { 'Software\Mega Man X7 Recomp (test)' } else { 'Software\Mega Man X7 Recomp' }
+$script:Names = if ($env:MMX7_TEST_ACCOUNT) { '.Test' } else { '' }
 
 function Get-InstallFolder([string]$Path) {
     $value = $Path.Trim()
@@ -314,7 +315,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         $registrationLock = $null
         try {
             if ($Mode -eq 'Standard') {
-                $registrationLock = [Threading.Mutex]::new($false, 'Local\MegaManX7RecompSetup')
+                $registrationLock = [Threading.Mutex]::new($false, "Local\MegaManX7RecompSetup$script:Names")
                 try { [void]$registrationLock.WaitOne() } catch [Threading.AbandonedMutexException] {}
             }
             $startPrograms = if ($env:MMX7_TEST_ACCOUNT) { Join-Path $env:MMX7_TEST_ACCOUNT 'Start Menu' } else { [Environment]::GetFolderPath('Programs') }
@@ -329,7 +330,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         if ($Mode -eq 'Standard' -and !$Silent) {
             # A previous standard launcher owns the Start menu window until it closes.
             try {
-                ([Threading.Mutex]::OpenExisting('Local\MegaManX7RecompLauncher')).Dispose()
+                ([Threading.Mutex]::OpenExisting("Local\MegaManX7RecompLauncher$script:Names")).Dispose()
                 [void][Windows.Forms.MessageBox]::Show('Setup is complete. Close the open launcher, then reopen Mega Man X7 Recomp from Start.', 'Mega Man X7 Recomp Setup')
                 exit 0
             } catch [Threading.WaitHandleCannotBeOpenedException] {}

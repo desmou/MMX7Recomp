@@ -584,7 +584,7 @@ bool hand_over_to_installation() {
     auto installed = registered();
     if (!installed.build) return false;
     if (installed.build >= MMX7_BUILD_NUMBER) return open(installed.exe);
-    if (FindWindowW(L"MegaManX7RecompLauncher", nullptr)) {
+    if (FindWindowW(bundle::window_class().c_str(), nullptr)) {
         MessageBoxW(nullptr, L"Mega Man X7 Recomp is open. Close it, then open this launcher again to update your installation.",
                     app_name, MB_ICONINFORMATION);
         return true;
@@ -1206,7 +1206,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         }
         if (pending_disc.empty() && !portable && open_installed_version()) return 0;
         if (standalone && args.empty() && hand_over_to_installation()) return 0;
-        std::wstring window_class = L"MegaManX7RecompLauncher";
+        std::wstring window_class = bundle::window_class();
         if (portable) {
             auto folder = source.parent_path().wstring();
             CharLowerBuffW(folder.data(), static_cast<DWORD>(folder.size()));

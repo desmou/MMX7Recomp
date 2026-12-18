@@ -42,6 +42,10 @@ std::wstring registry_key() {
     return test_account().empty() ? L"Software\\Mega Man X7 Recomp" : L"Software\\Mega Man X7 Recomp (test)";
 }
 
+std::wstring window_class() {
+    return test_account().empty() ? L"MegaManX7RecompLauncher" : L"MegaManX7RecompLauncher.Test";
+}
+
 namespace {
 struct Staging {
     fs::path path;

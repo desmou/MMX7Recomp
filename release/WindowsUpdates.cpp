@@ -115,7 +115,7 @@ int worker(HWND owner, bool manual, DWORD sequence) {
     DWORD pid = 0;
     wchar_t type[80]{};
     GetClassNameW(owner, type, 80);
-    std::wstring expected = L"MegaManX7RecompLauncher";
+    std::wstring expected = bundle::window_class();
     if (portable) {
         auto folder = bundle::executable().parent_path().wstring();
         CharLowerBuffW(folder.data(), static_cast<DWORD>(folder.size()));

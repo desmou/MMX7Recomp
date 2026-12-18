@@ -9,8 +9,10 @@ std::wstring quote(const std::wstring& argument);
 // An empty mode opens the location dialog. Cancelling returns an empty path.
 std::filesystem::path install(const std::wstring& mode = {}, const std::filesystem::path& folder = {});
 void open_launcher(const std::filesystem::path& exe, const std::filesystem::path& disc = {});
-// Where a Standard installation is registered in the Windows account. MMX7_TEST_ACCOUNT, a folder, moves the
-// registration, the Start menu shortcut and the account's saves aside, so tests never touch the player's own.
+// Where a Standard installation is registered in the Windows account, and its launcher's window class (also the name of
+// its one-window lock). MMX7_TEST_ACCOUNT, a folder, moves the registration, the Start menu shortcut, the account's saves
+// and the window's names aside, so tests never touch the player's own installation or its open launcher.
 std::filesystem::path test_account();
 std::wstring registry_key();
+std::wstring window_class();
 }
