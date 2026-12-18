@@ -265,6 +265,8 @@ class LauncherSources(unittest.TestCase):
         self.assertEqual((profile["app"], profile["serial"], profile["files"], profile["id"]),
                          ("Mega Man X7 Recomp", "SLUS-20487", "Mega-Man-X7-Recomp", "mega-man-x7-recomp"))
         self.assertEqual((profile["game_dir"], profile["build_dir"]), ("games/mmx7", "build/native-mmx7"))
+        # Updates come from this game's own releases.
+        self.assertEqual(profile["repository"], "desmou/MMX7Recomp")
         # One picture is half of an interlaced TV picture: 224 lines.
         self.assertEqual(profile["picture"]["lines"], 224)
         self.assertEqual([o["name"] for o in profile["options"]], ["motion_blur"])
