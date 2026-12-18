@@ -419,7 +419,7 @@ std::vector<std::wstring> game_command(bool verify, bool fullscreen = false) {
     fs::create_directories(user / L"Memory Cards");
     keys_text();
     args.insert(args.end(), {fullscreen ? L"--fullscreen" : L"--window", L"--quick-dir", user.wstring(),
-                             L"--memcard", (user / L"Memory Cards" / GAME_MEMORY_CARD_W).wstring()});
+                             L"--memcard", (user / L"Memory Cards/" GAME_MEMORY_CARD_W).wstring()});
     // For tests: more ps2run arguments, separated by spaces (--frames 600 ends the run by itself).
     std::wistringstream extra(env(GAME_ENV_W L"_GAME_ARGS"));
     for (std::wstring word; extra >> word;) args.push_back(word);

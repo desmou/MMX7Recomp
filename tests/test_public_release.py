@@ -401,7 +401,7 @@ class Manifest(unittest.TestCase):
                                                    "saves": [{"path": "{data}/Memory Cards"}],
                                                    "logs": [{"path": "{data}/logs"}]})
         self.assertEqual(self.profile["saves"], ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"])
-        for text in ('(user / L"Memory Cards" / GAME_MEMORY_CARD_W)', '#define GAME_MEMORY_CARD_W L"mmx7.ps2"', 'L"keys.ini"',
+        for text in ('(user / L"Memory Cards/" GAME_MEMORY_CARD_W)', '#define GAME_MEMORY_CARD_W L"mmx7.ps2"', 'L"keys.ini"',
                      'data / L"logs"', 'data / L"Installations"'):
             self.assertIn(text, self.launcher)
 
