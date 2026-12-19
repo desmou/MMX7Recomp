@@ -4,14 +4,17 @@
 #
 #   -Image <file>      the player's .iso (first setup, or a new copy)
 #   -Reuse <folder>    build from the disc image an earlier installation kept, instead of -Image
+#   -Patch <file>      a mod's xdelta patch: applied to the retail disc given by -Image or -Reuse, and the mod is built
 #   -BuildRoot <dir>   where installations live: <dir>\SLUS-20487 is made and filled
 #   -Managed           started by RecompLauncher: a wrong file is also named in a "wrong-input game <reason>" line
 #   -Built             the launcher found a finished build: return at once when the same image is given again
 #
-# Steps: check that the image is the USA disc, copy the translator's source into the installation, link the image into
+# The game may be the retail disc or a known mod of it (check_disc.py's EDITIONS): the "ready" marker's second line names
+# the one built, so the launcher gives a mod its own memory card and saves.
+# Steps: check that the image is the USA disc (or a known mod's), copy the translator's source into the installation, link the image into
 # it, fetch the portable build tools (ps2-native-recomp's scripts\portable.ps1: pinned files from their publishers,
 # each checked against its SHA-256), then run scripts\build_game.sh there.
-param([string]$Image, [string]$Reuse, [Parameter(Mandatory = $true)][string]$BuildRoot, [switch]$Managed, [switch]$Built)
+param([string]$Image, [string]$Reuse, [string]$Patch, [Parameter(Mandatory = $true)][string]$BuildRoot, [switch]$Managed, [switch]$Built)
 $ErrorActionPreference = 'Stop'
 # A parent PowerShell 7 process may pass a module path without the Windows PowerShell modules.
 $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath"
@@ -23,6 +26,10 @@ $BootName = 'SLUS_204.87'
 $BootSize = 3553328
 $BootSha256 = 'd19dd2e618fa62ed81aa6534d9d3d34155c2866cc0f9a4e31849d63f97deab53'
 $DiscSize = 1273069568
+# The known mods' programs (check_disc.py's EDITIONS, which also checks a patched disc whole): SHA-256 -> id, name.
+$Editions = @{
+    '67402532661a6d2cf0492b4ebd29d7427b68c68f1473457c902fedfe39f560ee' = @('ns152', "N's Edition 1.5.2")
+}
 $Game = 'mmx7'
 
 function Say([string]$text) { [Console]::Out.WriteLine($text); [Console]::Out.Flush() }
@@ -45,7 +52,8 @@ function Read-Bytes([IO.Stream]$stream, [long]$offset, [int]$count) {
     , $buffer
 }
 
-# Reads the top folder of an ISO 9660 image (2048-byte sectors) and checks SYSTEM.CNF and the game's program.
+# Reads the top folder of an ISO 9660 image (2048-byte sectors) and checks SYSTEM.CNF and the game's program. Returns the
+# edition: @(id, name), retail or a known mod.
 function Test-Disc([string]$path) {
     if (![IO.File]::Exists($path)) { throw "The disc image is not there: $path" }
     $notIso = 'This file is not a PlayStation 2 disc image in .iso form. Convert a CHD or CSO copy of your disc to ISO first.'
@@ -80,15 +88,18 @@ function Test-Disc([string]$path) {
             $found = if ($boot) { $boot } else { 'another disc' }
             throw [WrongDisc]::new("This disc is $found. Select your Mega Man X7 (USA) disc, $Serial.")
         }
-        $modified = "The game program on this disc differs from the USA retail disc ($Serial). Use an unmodified image made from your own disc."
+        $modified = "The game program on this disc differs from the USA retail disc ($Serial) and from every mod setup knows. Use an image made from your own disc: Mega Man X7 (USA) or Mega Man X7 N's Edition 1.5.2."
         if (!$files.ContainsKey($BootName) -or $files[$BootName][1] -ne $BootSize) { throw [WrongDisc]::new($modified) }
         $program = Read-Bytes $stream ([long]$files[$BootName][0] * 2048) $BootSize
         $sha = [Security.Cryptography.SHA256]::Create()
         try { $digest = -join ($sha.ComputeHash($program) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
-        if ($digest -ne $BootSha256) { throw [WrongDisc]::new($modified) }
+        if ($digest -eq $BootSha256) { $edition = @('retail', 'Mega Man X7 (USA)') }
+        elseif ($Editions.ContainsKey($digest)) { $edition = $Editions[$digest] }
+        else { throw [WrongDisc]::new($modified) }
         if ($stream.Length -ne $DiscSize) {
             Say "Note: this image is $($stream.Length) bytes; the known good copy of the disc is $DiscSize. The game program matches, so setup goes on."
         }
+        , $edition
     } finally { $stream.Dispose() }
 }
 
@@ -141,6 +152,14 @@ try {
     if (![Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw 'The build needs an x64 Windows PC.' }
     if ([Environment]::OSVersion.Version.Major -lt 10) { throw 'The build needs Windows 10 or newer.' }
     if (!$Image -and !$Reuse) { throw 'Give the disc image (-Image) or an installation to build from (-Reuse).' }
+    if ($Patch) {
+        $Patch = [IO.Path]::GetFullPath($Patch)
+        if (![IO.File]::Exists($Patch)) { throw "The patch is not there: $Patch" }
+        $head = New-Object byte[] 4
+        $file = [IO.File]::OpenRead($Patch)
+        try { [void]$file.Read($head, 0, 4) } finally { $file.Dispose() }
+        if (($head -join ',') -ne '214,195,196,0') { throw [WrongDisc]::new("This file is not an xdelta patch. Select the mod's .xdelta file, or a disc image.") }
+    }
 
     $source = Split-Path -Parent $PSScriptRoot
     $translator = Join-Path $source 'ps2-native-recomp'
@@ -160,27 +179,33 @@ try {
         if (![IO.File]::Exists($Image)) { throw "The disc image is not there: $Image" }
         $info = [IO.FileInfo]$Image
         $stamp = "$Image|$($info.Length)|$($info.LastWriteTimeUtc.Ticks)"
+        if ($Patch) { $patchInfo = [IO.FileInfo]$Patch; $stamp += "|$Patch|$($patchInfo.Length)|$($patchInfo.LastWriteTimeUtc.Ticks)" }
         $same = [IO.File]::Exists($stampFile) -and [IO.File]::ReadAllText($stampFile) -eq $stamp
         if ($Built -and $same -and [IO.File]::Exists($marker)) { Step 1 'Already built'; exit 0 }
-        Test-Disc $Image
+        $base = $Image
     } else {
-        $kept = Join-Path ([IO.Path]::GetFullPath($Reuse)) "games\$Game\disc.iso"
-        if (![IO.File]::Exists($kept)) { throw 'That installation no longer has its disc image. Select your disc image again.' }
-        Test-Disc $kept
+        $base = Join-Path ([IO.Path]::GetFullPath($Reuse)) "games\$Game\disc.iso"
+        if (![IO.File]::Exists($base)) { throw 'That installation no longer has its disc image. Select your disc image again.' }
     }
-    Say "Identified $Serial, program SHA-256 $BootSha256"
+    $edition = Test-Disc $base
+    if ($Patch -and $edition[0] -ne 'retail') {
+        throw [WrongDisc]::new("A patch goes on the unmodified USA retail disc, and this image is already a mod's. Select the image made from your own $Serial disc.")
+    }
+    Say "Identified $Serial, $($edition[1])"
 
     [void][IO.Directory]::CreateDirectory($region)
     $locks += [IO.File]::Open((Join-Path $region 'build.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     if ([IO.File]::Exists($marker)) { [IO.File]::Delete($marker) }
     $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($region))
-    if ($drive.AvailableFreeSpace -lt 1GB) {
-        throw ("Not enough free space on {0}: {1:N1} GB free, about 1 GB needed for the game's build." -f $drive.Name, ($drive.AvailableFreeSpace / 1GB))
+    $needed = if ($Patch) { 1GB + ([IO.FileInfo]$base).Length } else { 1GB }   # a patched disc is a new file in the installation
+    if ($drive.AvailableFreeSpace -lt $needed) {
+        throw ("Not enough free space on {0}: {1:N1} GB free, about {2:N1} GB needed for the game's build." -f $drive.Name, ($drive.AvailableFreeSpace / 1GB), ($needed / 1GB))
     }
 
     Step 0.03 'Preparing the game folder'
     Copy-Tree $translator $region
-    if ($Image) { Set-DiscImage $Image $disc }
+    if ($Patch) { }   # the patched disc is written there once Python is fetched, below
+    elseif ($Image) { Set-DiscImage $Image $disc }
     else {
         $earlier = Join-Path ([IO.Path]::GetFullPath($Reuse)) "games\$Game"
         Set-DiscImage (Join-Path $earlier 'disc.iso') $disc
@@ -230,6 +255,19 @@ try {
     # Only the portable tools and Windows itself are on the PATH from here on (env.ps1 also clears compiler and Python
     # variables of the player's own setup, so they cannot change the build).
     & { . (Join-Path $portable 'env.ps1') -Quiet -Keep 'PS2_JOBS' }
+    if ($Patch) {
+        Step 0.15 "Applying the patch to your disc"
+        [void][IO.Directory]::CreateDirectory($gameFolder)
+        # Its reasons come on stderr; under 'Stop', Windows PowerShell would end at the first such line.
+        $ErrorActionPreference = 'Continue'
+        $applied = & (Join-Path $portable 'python\python.exe') -I (Join-Path $PSScriptRoot 'check_disc.py') --patch $base $Patch $disc 2>&1 | ForEach-Object { "$_" }
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        $applied | Where-Object { $_ -notmatch '^edition ' } | ForEach-Object { Say $_ }
+        if ($code -eq 3) { throw [WrongDisc]::new((($applied | Where-Object { $_ -notmatch '^edition ' }) -join ' ')) }
+        if ($code -ne 0) { throw 'The patch could not be applied: the lines above say why.' }
+        $edition = Test-Disc $disc
+    }
     $bash = Join-Path $portable 'mingit\usr\bin\bash.exe'
     $options = @()
     if (@(Get-ChildItem -LiteralPath (Join-Path $gameFolder 'vu1') -Filter '*.bin' -ErrorAction SilentlyContinue).Count -gt 0) { $options += '--no-explore' }
@@ -246,8 +284,10 @@ try {
     }
     if ([IO.Directory]::Exists($downloads)) { Remove-Item -LiteralPath $downloads -Recurse -Force }
 
-    [IO.File]::WriteAllText("$marker.tmp", "$Serial`n")
-    if ($stamp) { [IO.File]::WriteAllText($stampFile, $stamp) }
+    [IO.File]::WriteAllText("$marker.tmp", "$Serial`n$($edition[0])`n")
+    # A build from a kept disc (a rebuild, or a patch on it) leaves no stamp, so choosing the image of an earlier build
+    # again builds it again instead of finding it built.
+    if ($stamp) { [IO.File]::WriteAllText($stampFile, $stamp) } elseif ([IO.File]::Exists($stampFile)) { [IO.File]::Delete($stampFile) }
     [IO.File]::Move("$marker.tmp", $marker)
     Step 1 'Ready to play'
     $result = 0

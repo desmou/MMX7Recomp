@@ -95,7 +95,7 @@ def check(profile):
     if not isinstance(profile, dict):
         raise ValueError(f"{PROFILE} must hold one object")
     known = set(TEXT) | {"scripts", "linux_scripts", "picture", "display_hint", "options", "art", "disc_formats",
-                         "build_time", "documents"}
+                         "build_time", "documents", "editions"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
     for key in TEXT:
@@ -126,6 +126,22 @@ def check(profile):
     if (not isinstance(documents, list) or len(set(documents)) != len(documents)
             or any(not isinstance(n, str) or not re.fullmatch(r"(tests/)?[A-Za-z0-9_.-]+\.(md|py|txt)", n) for n in documents)):
         raise ValueError(f"{PROFILE}: documents lists files the release archives carry beside README.md, at the top or in tests/")
+    editions = profile.get("editions", [])
+    if not isinstance(editions, list):
+        raise ValueError(f"{PROFILE}: editions lists the mods setup builds besides the disc itself (empty for none)")
+    for n, edition in enumerate(editions):
+        where = f"editions[{n}]"
+        if not isinstance(edition, dict) or set(edition) != {"id", "name", "folder", "memory_card"}:
+            raise ValueError(f"{PROFILE}: {where} needs id, name, folder and memory_card")
+        _text(edition["id"], f"{where}.id", r"[a-z0-9]+")
+        _text(edition["name"], f"{where}.name", r"[A-Za-z0-9][A-Za-z0-9 '.()-]*[A-Za-z0-9)]")
+        _text(edition["folder"], f"{where}.folder", r"[A-Za-z0-9][A-Za-z0-9 '.()-]*[A-Za-z0-9)]")
+        _text(edition["memory_card"], f"{where}.memory_card", PATTERNS["memory_card"])
+        if edition["id"] == "retail" or edition["memory_card"] == profile.get("memory_card") or edition["folder"] in (
+                "Memory Cards", "Installations", "Tools", "logs", "states", "reports", "cache"):
+            raise ValueError(f"{PROFILE}: {where} must keep its own id, memory card and folder apart from the disc's")
+    if len({e["id"] for e in editions}) != len(editions):
+        raise ValueError(f"{PROFILE}: editions repeats an id")
     options = profile.get("options")
     if not isinstance(options, list):
         raise ValueError(f"{PROFILE}: options must be a list (empty for none)")
@@ -225,6 +241,11 @@ def cue(profile):
     return "cue" in profile["disc_formats"]
 
 
+def editions(profile):
+    """The mods setup builds besides the disc itself; with any, it also takes a mod's xdelta patch of the disc."""
+    return profile.get("editions", [])
+
+
 def iso_example(profile):
     """The disc image the Linux launcher's help names as an example."""
     return re.sub(r"[^A-Za-z0-9]+", "-", profile["disc"]).strip("-") + (".cue" if cue(profile) else ".iso")
@@ -252,6 +273,14 @@ def tokens(profile):
         "QUICK_MENU": ", ".join(menu),
         "OPTION_CASES": cases,
         "OPTION_PATTERNS": "".join(f"|{option_flag(o)}=*" for o in options),
+        # A mod's edition (the ready marker's second line) keeps its settings, quick saves and memory card apart.
+        "EDITION_CASES": "".join(f'\n    {e["id"]}) game_data="$data/{e["folder"]}"; card={e["memory_card"]}; edition_name="{e["name"]}" ;;'
+                                 for e in editions(profile)),
+        "PATCHES": "1" if editions(profile) else "0",
+        "PATCH_USAGE": ("\n  $(basename \"$0\") setup <patch.xdelta> [<disc.iso>] [--portable] [--no-shortcut]\n"
+                        "                       apply a mod's patch (" + ", ".join(e["name"] for e in editions(profile))
+                        + ") to your disc image (or the one\n                       the installation kept) and build the mod")
+                       if editions(profile) else "",
     })
     return values
 
@@ -310,6 +339,10 @@ def header(profile=None):
         "#define GAME_DISC_KIND_W " + ('L"Your CUE + BIN or ISO"' if cue(p) else 'L"ISO image of your own disc"'),
         "#define GAME_DISC_PATTERN_W " + ('L" (*.cue, *.bin, *.iso)\\0*.cue;*.bin;*.iso\\0"' if cue(p)
                                           else 'L" (*.iso)\\0*.iso\\0"'),
+        "// With editions, the chooser also takes a mod's xdelta patch of the disc.",
+        "#define GAME_SETUP_PATTERN_W " + (('L" (*.iso, *.xdelta)\\0*.iso;*.xdelta\\0"' if not cue(p)
+                                           else 'L" (*.cue, *.bin, *.iso, *.xdelta)\\0*.cue;*.bin;*.iso;*.xdelta\\0"')
+                                          if editions(p) else "GAME_DISC_PATTERN_W"),
         "#define GAME_DISC_CHOICE_W " + ('L"the CUE + BIN or ISO image of your"' if cue(p) else 'L"the image of your"'),
         "#define GAME_DISC_OPEN_W " + ('L"the CUE beside its BIN, or an ISO made from your own"' if cue(p)
                                        else 'L"the .iso image made from your own"'),
@@ -319,6 +352,14 @@ def header(profile=None):
         f"inline constexpr bool ultrawide = {'true' if picture['ultrawide'] else 'false'};",
         f"inline constexpr bool recomp_small = {'true' if art['recomp'] == 'small' else 'false'};  // RECOMP under the title in the kicker's type",
         "inline constexpr const wchar_t* picture_sizes[6] = {" + ", ".join(_wide(s) for s in picture["sizes"]) + "};",
+        "",
+        "// A mod setup builds besides the disc (the ready marker's second line names it): its settings, quick saves and",
+        "// memory card are kept apart from the disc's.",
+        "struct Edition { const char* id; const wchar_t* name; const wchar_t* folder; const wchar_t* memory_card; };",
+        f"inline constexpr std::array<Edition, {len(editions(p))}> editions{{{{",
+        *[f"    Edition{{{_narrow(e['id'])}, {_wide(e['name'])}, {_wide(e['folder'])}, {_wide(e['memory_card'])}}},"
+          for e in editions(p)],
+        "}};",
         "",
         "// A setting of the game's own, kept in keys.ini as \"name = on\" or \"name = off\".",
         "struct Option {",

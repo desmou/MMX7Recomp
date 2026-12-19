@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 from pathlib import Path
 import struct
+import sys
 import tempfile
 import unittest
 
@@ -10,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("check_disc", ROOT / "scripts/check_disc.py")
 check_disc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_disc)
+sys.path.insert(0, str(ROOT / "tests"))
+import test_patch  # noqa: E402  (its hand-written patches)
 
 
 def iso(boot=None, program=b""):
@@ -62,6 +65,44 @@ class TestDiscIdentity(unittest.TestCase):
             self.assertIn("known good copy", self.check(iso("SLUS_204.87", program)))
         finally:
             check_disc.BOOT_SHA256 = original
+
+    def test_a_known_mod_is_named_and_a_patch_makes_it(self):
+        retail = b"\x7fELF" + bytes(check_disc.BOOT_SIZE - 4)
+        mod = b"\x7fELF" + b"mod!" + bytes(check_disc.BOOT_SIZE - 8)
+        retail_disc, mod_disc = iso("SLUS_204.87", retail), iso("SLUS_204.87", mod)
+        saved = check_disc.BOOT_SHA256, dict(check_disc.EDITIONS)
+        check_disc.BOOT_SHA256 = hashlib.sha256(retail).hexdigest()
+        check_disc.EDITIONS.clear()
+        check_disc.EDITIONS[hashlib.sha256(mod).hexdigest()] = ("test1", "Test Mod 1",
+                                                                hashlib.sha256(mod_disc).hexdigest(), len(mod_disc))
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                base, delta, out = (str(Path(folder, n)) for n in ("retail.iso", "mod.xdelta", "out.iso"))
+                Path(base).write_bytes(retail_disc)
+                self.assertEqual(check_disc.identify(base)[1:], ("retail", "Mega Man X7 (USA)"))
+                # the patch: the retail disc up to the program's fifth byte, "mod!", then the rest of the retail disc
+                at = mod_disc.index(b"mod!")
+                Path(delta).write_bytes(test_patch.patch([(0, len(retail_disc), mod_disc, [
+                    ("copy", at, 0), ("add", 4, b"mod!"), ("copy", len(mod_disc) - at - 4, at + 4)])]))
+                self.assertEqual(check_disc.patch(base, delta, out), ("test1", "Test Mod 1"))
+                self.assertEqual(Path(out).read_bytes(), mod_disc)
+                self.assertEqual(check_disc.identify(out)[1:], ("test1", "Test Mod 1"))
+                with self.assertRaisesRegex(check_disc.WrongDisc, "already a mod's"):
+                    check_disc.patch(out, delta, out + "2")
+                with self.assertRaisesRegex(check_disc.WrongDisc, "not an xdelta patch"):
+                    check_disc.patch(base, base, out + "2")
+                # a patch that makes another disc than the known one: refused, and nothing is left behind
+                for other in (retail_disc[:-2048], mod_disc[:at] + b"bad!" + mod_disc[at + 4:]):
+                    Path(delta).write_bytes(test_patch.patch([(0, len(retail_disc), other, [("add", len(other), other)])]))
+                    with self.assertRaisesRegex(check_disc.WrongDisc, "setup does not know"):
+                        check_disc.patch(base, delta, out + "2")
+                with self.assertRaisesRegex(check_disc.WrongDisc, "setup does not know"):
+                    check_disc.patch(base, delta, out + "2")
+                self.assertFalse(Path(out + "2").exists() or Path(out + "2.part").exists())
+        finally:
+            check_disc.BOOT_SHA256 = saved[0]
+            check_disc.EDITIONS.clear()
+            check_disc.EDITIONS.update(saved[1])
 
 
 if __name__ == "__main__":

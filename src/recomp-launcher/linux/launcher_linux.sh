@@ -40,7 +40,7 @@ usage() {
 $app for Linux
 
   $(basename "$0") setup <@@DISC_ARG@@> [--portable] [--no-shortcut]
-                       check your @@DISC@@ disc image ($serial) and build the game from it
+                       check your @@DISC@@ disc image ($serial) and build the game from it@@PATCH_USAGE@@
   $(basename "$0") [play] [--fullscreen] [--scale=1-6] [--fps=off|120|180|240] [--aspect=@@ASPECTS@@] [...]
                        start the game (the default); a setting given here is kept in keys.ini
   $(basename "$0") rebuild     build the game again from the disc image the installation kept
@@ -74,6 +74,30 @@ runner="@@BUILD_DIR@@/ps2run"
 
 ready() { [ -f "$1/ready" ] && [ -x "$1/$runner" ] && [ -f "$1/@@GAME_DIR@@/disc.iso" ]; }
 
+# The mod a ready build is (the ready marker's second line), empty or "retail" for the disc itself. A mod keeps its
+# settings and quick saves in its own folder of the data folder, and its own memory card.
+edition_of() { sed -n 2p "$1/ready" 2> /dev/null | tr -d '\r'; }
+patches=@@PATCHES@@
+use_edition() {
+  game_data="$data" card=@@MEMORY_CARD@@ edition_name=
+  if ready "$region"; then
+    case "$(edition_of "$region")" in@@EDITION_CASES@@
+      *) ;;
+    esac
+  fi
+}
+# The installation whose kept retail disc a patch can go on.
+patch_base() {
+  local candidate
+  for candidate in "$region" $(previous_installation || true); do
+    if ready "$candidate"; then
+      case "$(edition_of "$candidate")" in ""|retail) printf '%s\n' "$candidate"; return 0 ;; esac
+    fi
+  done
+  return 1
+}
+is_patch() { [ "$patches" = 1 ] && [[ "${1,,}" == *.xdelta ]]; }
+
 # An installation an earlier launcher version built, whose disc image and recorded vector programs a new build can reuse.
 previous_installation() {
   local candidate
@@ -92,7 +116,7 @@ run_setup() {
       | while IFS= read -r line; do
           case "$line" in
             "progress "*) line="${line#progress }"; printf '[%3d%%] %s\n' "$(awk -v f="${line%% *}" 'BEGIN { printf "%d", f * 100 }')" "${line#* }" ;;
-            "Linux setup: "*|"The build needs"*|"  - "*|"  sudo "*|"  ("*|"  clang "*|"Install "*|"Note: "*|"Copying "*|"Identified "*) printf '%s\n' "$line" ;;
+            "Linux setup: "*|"The build needs"*|"  - "*|"  sudo "*|"  ("*|"  clang "*|"Install "*|"Note: "*|"Copying "*|"Identified "*|"Applied "*) printf '%s\n' "$line" ;;
           esac
         done && ready "$region"; then
     return 0
@@ -115,7 +139,10 @@ managed_prepare() {
   if [ -z "$image" ] && ready "$region"; then echo "progress 1 Already built"; return 0; fi
   mkdir -p "$data/logs"
   local args=()
-  if [ -n "$image" ]; then
+  if [ -n "$image" ] && is_patch "$image"; then
+    target="$(patch_base)" || { echo "Linux setup: A patch goes on your @@DISC@@ disc ($serial), and this installation keeps no copy of it: set up the disc first, then select the patch."; return 1; }
+    args=(--reuse "$target" --patch "$(realpath -m "$image")")
+  elif [ -n "$image" ]; then
     args=(--image "$(realpath -m "$image")")
     ! ready "$region" || args+=(--built)
   elif [ -f "$region/@@GAME_DIR@@/disc.iso" ]; then
@@ -146,8 +173,11 @@ forget_previous() {
 # the offered rates, as the Windows launcher does; afterwards the quick menu (F1) changes them in keys.ini. Each step of
 # the resolution adds the height of one of the game's pictures (@@LINES@@ lines).
 first_keys() {
-  local keys="$data/keys.ini" mode height=1080 width=1920 rate=60 scale fps=off lines
+  local keys="$game_data/keys.ini" mode height=1080 width=1920 rate=60 scale fps=off lines
   [ ! -f "$keys" ] || return 0
+  mkdir -p "$game_data"
+  # a mod's first settings are the disc's, as they are
+  if [ "$game_data" != "$data" ] && [ -f "$data/keys.ini" ]; then cp "$data/keys.ini" "$keys"; return 0; fi
   if command -v xrandr > /dev/null && mode="$(xrandr --current 2> /dev/null | grep -m 1 -E '^ +[0-9]+x[0-9]+ .*\*')"; then
     width="$(sed -E 's/^ +([0-9]+)x.*/\1/' <<< "$mode")"
     height="$(sed -E 's/^ +[0-9]+x([0-9]+).*/\1/' <<< "$mode")"
@@ -166,7 +196,7 @@ first_keys() {
 # entry's string escapes (Desktop Entry Specification, "The Exec key").
 # Writes "name = value" into keys.ini in place of its line, or of the commented line the game's own file has, or at the end.
 set_key() {
-  local keys="$data/keys.ini" name="$1" value="$2"
+  local keys="$game_data/keys.ini" name="$1" value="$2"
   if grep -qE "^#? *$name *=" "$keys"; then
     sed -i -E "0,/^#? *$name *=.*/s//$name = $value/" "$keys"
   else
@@ -236,7 +266,8 @@ play() {
       exit 1
     fi
   fi
-  mkdir -p "$data/Memory Cards" "$data/logs"
+  use_edition
+  mkdir -p "$data/Memory Cards" "$data/logs" "$game_data"
   first_keys
   local window=--window args=()
   [ "${RECOMPLAUNCHER_MODE:-}" != bigpicture ] || window=--fullscreen
@@ -256,21 +287,23 @@ play() {
   [ "${@@ENV@@_NO_AUDIO:-}" != 1 ] || export SDL_AUDIODRIVER=dummy
   cd "$region"
   echo "Starting $app (log: $data/logs/play.log)"
-  exec "./$runner" --disc @@GAME_DIR@@/disc.iso --game-dir @@GAME_DIR@@ "$window" --quick-dir "$data" \
-    --memcard "$data/Memory Cards/@@MEMORY_CARD@@" "${args[@]}" "${extra[@]}" > "$data/logs/play.log" 2>&1
+  exec "./$runner" --disc @@GAME_DIR@@/disc.iso --game-dir @@GAME_DIR@@ "$window" --quick-dir "$game_data" \
+    --memcard "$data/Memory Cards/$card" "${args[@]}" "${extra[@]}" > "$data/logs/play.log" 2>&1
 }
 
 command="${1:-play}"
 [ $# -eq 0 ] || shift
 case "$command" in
   setup)
-    image= portable=0 make_shortcut=1
+    image= base= portable=0 make_shortcut=1
     for arg in "$@"; do
       case "$arg" in
         --portable) portable=1 ;;
         --no-shortcut) make_shortcut=0 ;;
         -*) echo "unknown option $arg" >&2; exit 2 ;;
-        *) [ -z "$image" ] || { echo "Give one disc image." >&2; exit 2; }; image="$arg" ;;
+        *) if [ -z "$image" ]; then image="$arg"
+           elif [ -z "$base" ] && is_patch "$image"; then base="$arg"
+           else echo "Give one disc image." >&2; exit 2; fi ;;
       esac
     done
     [ -n "$image" ] || { usage >&2; exit 2; }
@@ -279,9 +312,17 @@ case "$command" in
       mkdir -p "$dir/Data"
       data="$dir/Data"; installations="$data/Installations"; region="$installations/$(runtime_id)/$serial"
     fi
-    built=()
-    ! ready "$region" || built=(--built)
-    run_setup --image "$image" "${built[@]}" || exit 1
+    if is_patch "$image"; then
+      # A mod's patch goes on the disc image given after it, or on the retail image an installation kept.
+      if [ -n "$base" ]; then run_setup --image "$(realpath "$base")" --patch "$image" || exit 1
+      elif target="$(patch_base)"; then run_setup --reuse "$target" --patch "$image" || exit 1
+      else echo "A patch goes on your @@DISC@@ disc ($serial), and this installation keeps no copy of it. Give the disc image after the patch: $(basename "$0") setup <patch.xdelta> <disc.iso>" >&2; exit 2
+      fi
+    else
+      built=()
+      ! ready "$region" || built=(--built)
+      run_setup --image "$image" "${built[@]}" || exit 1
+    fi
     forget_previous
     [ "$make_shortcut" = 0 ] || shortcut
     echo "Ready. Start the game from the applications menu, or with: $self"
@@ -307,14 +348,16 @@ case "$command" in
     fi ;;
   check) bash "$source_dir/scripts/prepare_linux.sh" --check-tools ;;
   keys)
+    use_edition
     mkdir -p "$data"
     first_keys
-    if command -v xdg-open > /dev/null; then xdg-open "$data/keys.ini" > /dev/null 2>&1 & else echo "$data/keys.ini"; fi ;;
+    if command -v xdg-open > /dev/null; then xdg-open "$game_data/keys.ini" > /dev/null 2>&1 & else echo "$game_data/keys.ini"; fi ;;
   folders)
-    echo "Game:          $region"
-    echo "Memory card:   $data/Memory Cards/@@MEMORY_CARD@@"
-    echo "Settings:      $data/keys.ini"
-    echo "Quick saves:   $data/states"
+    use_edition
+    echo "Game:          $region${edition_name:+ ($edition_name)}"
+    echo "Memory card:   $data/Memory Cards/$card"
+    echo "Settings:      $game_data/keys.ini"
+    echo "Quick saves:   $game_data/states"
     echo "Logs:          $data/logs" ;;
   shortcut) shortcut "$@" ;;
   -h|--help|help) usage ;;

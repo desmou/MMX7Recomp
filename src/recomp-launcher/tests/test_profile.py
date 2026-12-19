@@ -75,9 +75,10 @@ def example():
 
 
 def with_display_option():
-    """The other shape: one option on the Display page, none on Controls, ultrawide offered."""
+    """The other shape: one option on the Display page, none on Controls, ultrawide offered, and a mod setup also builds."""
     profile = example()
     profile["picture"]["ultrawide"] = True
+    profile["editions"] = [{"id": "hard20", "name": "Hard Mode 2.0", "folder": "Hard Mode", "memory_card": "exq_hard.ps2"}]
     profile["options"] = [{"name": "soft_picture", "label": "Soft picture", "page": "Display", "default": "on",
                            "choices": [["on", "On"], ["off", "Off"]]}]
     return profile
@@ -141,6 +142,18 @@ class Profile(unittest.TestCase):
             "backdrop of 33 points": changed(lambda p: p["art"]["hero"]["backdrop"][0].update(points=[[n, n] for n in range(33)])),
             "opaque backdrop colour": changed(lambda p: p["art"]["hero"]["backdrop"][0].update(color="#292f2b")),
             "origin of two points": changed(lambda p: p["art"]["emblem"].update(origin=[[1, 1], [2, 2]])),
+            "edition without a card": changed(lambda p: p.update(editions=[{"id": "x", "name": "X", "folder": "X"}])),
+            "edition named retail": changed(lambda p: p.update(editions=[
+                {"id": "retail", "name": "X", "folder": "X", "memory_card": "x.ps2"}])),
+            "edition sharing the disc's card": changed(lambda p: p.update(editions=[
+                {"id": "x", "name": "X", "folder": "X", "memory_card": p["memory_card"]}])),
+            "edition in the cards' folder": changed(lambda p: p.update(editions=[
+                {"id": "x", "name": "X", "folder": "Memory Cards", "memory_card": "x.ps2"}])),
+            "edition with a quote": changed(lambda p: p.update(editions=[
+                {"id": "x", "name": 'X "2"', "folder": "X", "memory_card": "x.ps2"}])),
+            "repeated edition": changed(lambda p: p.update(editions=[
+                {"id": "x", "name": "X", "folder": "X", "memory_card": "x.ps2"},
+                {"id": "x", "name": "Y", "folder": "Y", "memory_card": "y.ps2"}])),
         }
         for what, profile in bad.items():
             with self.subTest(what), self.assertRaises(ValueError):
@@ -170,9 +183,15 @@ class Profile(unittest.TestCase):
         self.assertIn('export EXQ_TOOL_CACHE="$data/cache/tools"', text)
         self.assertIn('[ "${EXQ_NO_AUDIO:-}" != 1 ] || export SDL_AUDIODRIVER=dummy', text)
         self.assertIn('if [ -z "$image" ] && ready "$region"; then echo "progress 1 Already built"; return 0; fi', text)
+        self.assertIn("patches=0", text)
+        self.assertNotIn("setup <patch.xdelta> [<disc.iso>]", text)
         wide = recomp_profile.render(template, with_display_option()).decode("utf-8")
         self.assertIn("ultrawide) set_key widescreen ultrawide", wide)
         self.assertNotIn("--free-camera", wide)
+        self.assertIn("patches=1", wide)
+        self.assertIn('hard20) game_data="$data/Hard Mode"; card=exq_hard.ps2; edition_name="Hard Mode 2.0" ;;', wide)
+        self.assertIn("setup <patch.xdelta> [<disc.iso>]", wide)
+        self.assertIn("(Hard Mode 2.0)", wide)
         iso = recomp_profile.render(template, without_options()).decode("utf-8")
         self.assertIn("setup <disc.iso>", iso)
         self.assertIn("setup /path/to/Example-Quest-Europe.iso", iso)
@@ -203,6 +222,12 @@ class Profile(unittest.TestCase):
                      "    Placement{665.0f, 217.0f, 4.2f, -4.0f},",
                      "    Backdrop{0xF0292F2Bu, 4, {{345.0f, 282.0f}, {975.0f, 236.0f}, {975.0f, 342.0f}, {345.0f, 342.0f}}},"):
             self.assertIn(line, text)
+        self.assertIn("std::array<Edition, 0> editions{{", text)
+        self.assertIn("#define GAME_SETUP_PATTERN_W GAME_DISC_PATTERN_W", text)
+        mod = recomp_profile.header(with_display_option()).decode("utf-8")
+        for line in ("std::array<Edition, 1> editions{{", '    Edition{"hard20", L"Hard Mode 2.0", L"Hard Mode", L"exq_hard.ps2"},',
+                     '#define GAME_SETUP_PATTERN_W L" (*.cue, *.bin, *.iso, *.xdelta)\\0*.cue;*.bin;*.iso;*.xdelta\\0"'):
+            self.assertIn(line, mod)
         plain = recomp_profile.header(without_options()).decode("utf-8")
         for line in ("std::array<Option, 0> options{{", '#define GAME_CHOOSE_W L"Choose ISO…"',
                      '#define GAME_DISC_PATTERN_W L" (*.iso)\\0*.iso\\0"', "inline constexpr bool recomp_small = false;",

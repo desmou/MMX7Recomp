@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Places the vector programs of Mega Man X7 (USA) where the translator takes them.
+"""Places the vector programs of Mega Man X7 (USA), or of a known mod of it, where the translator takes them.
 
     mmx7_vectors.py <disc.iso> <game folder>
 
@@ -21,6 +21,9 @@ import tempfile
 FILE = "SLUS_204.87"
 SIZE = 3553328
 SHA256 = "d19dd2e618fa62ed81aa6534d9d3d34155c2866cc0f9a4e31849d63f97deab53"
+# The known mods' programs (check_disc.py's EDITIONS) keep the retail disc's vector programs: each is still checked against
+# its digest below.
+MODS = {"67402532661a6d2cf0492b4ebd29d7427b68c68f1473457c902fedfe39f560ee"}
 LAYOUTS = Path(__file__).with_name("mmx7-vu-layouts.txt")
 MEMORY = {"vu0": 4096, "vu1": 16384}
 # The files are given one fixed time, so the translator (which builds the earliest recorded copy of a program first) writes
@@ -79,8 +82,8 @@ def main(argv):
         subprocess.run([sys.executable, "-I", str(disc_py), "extract", str(iso), tmp, FILE], check=True,
                        stdout=subprocess.DEVNULL)
         elf = (Path(tmp) / FILE).read_bytes()
-    if len(elf) != SIZE or hashlib.sha256(elf).hexdigest() != SHA256:
-        sys.exit(f"{FILE} on this disc differs from the USA retail disc; use an unmodified image of your own disc.")
+    if len(elf) != SIZE or hashlib.sha256(elf).hexdigest() not in {SHA256, *MODS}:
+        sys.exit(f"{FILE} on this disc differs from the USA retail disc and from the mods setup knows.")
     try:
         programs = images(elf, LAYOUTS.read_text(encoding="ascii"))
     except ValueError as error:

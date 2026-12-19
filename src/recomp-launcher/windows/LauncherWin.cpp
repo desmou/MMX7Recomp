@@ -133,6 +133,40 @@ void find_previous(const fs::path& base, fs::path& found) {
 
 fs::path playable() { return ready(region) ? region : fs::path{}; }
 
+// The mod a ready build is (game::editions, named by its ready marker's second line), or nullptr for the disc itself.
+const game::Edition* edition_of(const fs::path& where) {
+    if (!ready(where)) return nullptr;
+    std::ifstream file(where / L"ready");
+    std::string line, id;
+    std::getline(file, line);
+    std::getline(file, id);
+    if (!id.empty() && id.back() == '\r') id.pop_back();
+    for (const auto& edition : game::editions)
+        if (id == edition.id) return &edition;
+    return nullptr;
+}
+
+// Where the game keeps keys.ini and its quick saves: the data folder, or a mod's own folder in it.
+fs::path game_data() {
+    auto edition = edition_of(region);
+    return edition ? user / edition->folder : user;
+}
+
+// A mod's xdelta patch, which setup applies to the disc (only with editions).
+bool is_patch(const fs::path& file) {
+    if (game::editions.empty()) return false;
+    auto extension = file.extension().wstring();
+    for (auto& c : extension) c = towlower(c);
+    return extension == L".xdelta";
+}
+
+// The disc a patch goes on: the retail image a ready installation kept, else none (the player chooses it).
+fs::path patch_base() {
+    for (const auto& where : {region, previous})
+        if (!where.empty() && ready(where) && !edition_of(where)) return where;
+    return {};
+}
+
 using bundle::quote;
 
 bool have_support() {
@@ -191,7 +225,7 @@ fs::path choose(HWND owner, const wchar_t* title, const wchar_t* filter) {
 
 // The setup worker: checks the disc image, fetches the build tools and builds the game below `root`.
 // `reuse` builds from the disc image that the installation in `input` kept.
-std::vector<std::wstring> setup(const fs::path& input, bool reuse = false) {
+std::vector<std::wstring> setup(const fs::path& input, bool reuse = false, const fs::path& patch = {}) {
     if (!have_support()) install_location({}, false);
     wchar_t system[MAX_PATH];
     UINT length = GetSystemDirectoryW(system, MAX_PATH);
@@ -205,6 +239,7 @@ std::vector<std::wstring> setup(const fs::path& input, bool reuse = false) {
         if (ready(region)) command.push_back(L"-Built");
     }
     command.insert(command.end(), {reuse ? L"-Reuse" : L"-Image", fs::absolute(input).wstring()});
+    if (!patch.empty()) command.insert(command.end(), {L"-Patch", fs::absolute(patch).wstring()});
     return command;
 }
 
@@ -255,7 +290,7 @@ const int papers[] = {0, 80, 100, 120, 160, 200, 240, 280, 320, 400};  // as the
 const int peaks[] = {0, 400, 600, 800, 1000, 1500, 2000};
 const char* const prompt_words[] = {"auto", "original", "playstation", "xbox", "switch"};
 
-fs::path keys_file() { return user / L"keys.ini"; }
+fs::path keys_file() { return game_data() / L"keys.ini"; }
 fs::path launcher_file() { return user / L"launcher.ini"; }
 
 std::string read_file(const fs::path& path) {
@@ -391,6 +426,13 @@ Settings automatic_settings() {
 std::string keys_text() {
     auto text = read_file(keys_file());
     if (!text.empty()) return text;
+    if (game_data() != user) {  // a mod's first settings are the disc's, as they are
+        text = read_file(user / L"keys.ini");
+        if (!text.empty()) {
+            write_setting(keys_file(), text);
+            return text;
+        }
+    }
     text = read_file(source / L"scripts/keys.ini");
     if (text.empty()) throw std::runtime_error("The launcher files are incomplete. Open the launcher again to restore them.");
     text = settings_text(text, parse_settings(text), automatic_settings());
@@ -399,6 +441,7 @@ std::string keys_text() {
 }
 Settings current_settings() {
     auto text = read_file(keys_file());
+    if (text.empty() && game_data() != user) text = read_file(user / L"keys.ini");
     return text.empty() ? automatic_settings() : parse_settings(text);
 }
 void save_settings(const Settings& wanted) {
@@ -417,9 +460,11 @@ std::vector<std::wstring> game_command(bool verify, bool fullscreen = false) {
         return args;
     }
     fs::create_directories(user / L"Memory Cards");
+    fs::create_directories(game_data());
     keys_text();
-    args.insert(args.end(), {fullscreen ? L"--fullscreen" : L"--window", L"--quick-dir", user.wstring(),
-                             L"--memcard", (user / L"Memory Cards/" GAME_MEMORY_CARD_W).wstring()});
+    auto edition = edition_of(selected);
+    args.insert(args.end(), {fullscreen ? L"--fullscreen" : L"--window", L"--quick-dir", game_data().wstring(),
+                             L"--memcard", (user / L"Memory Cards" / (edition ? edition->memory_card : GAME_MEMORY_CARD_W)).wstring()});
     // For tests: more ps2run arguments, separated by spaces (--frames 600 ends the run by itself).
     std::wistringstream extra(env(GAME_ENV_W L"_GAME_ARGS"));
     for (std::wstring word; extra >> word;) args.push_back(word);
@@ -497,9 +542,16 @@ int managed_prepare(const std::vector<std::wstring>& args) {
     // Without the image the build starts again from the copy an installation kept.
     auto retained = fs::is_regular_file(region / disc_image) ? region : previous;
     if (image.empty() && retained.empty()) throw std::runtime_error("Select the image of your " GAME_DISC " disc (" GAME_SERIAL ") to build.");
+    fs::path patch;
+    if (is_patch(image)) {  // a mod's patch goes on the retail disc an installation kept
+        patch = image;
+        image.clear();
+        retained = patch_base();
+        if (retained.empty()) throw std::runtime_error("A patch goes on your " GAME_DISC " disc (" GAME_SERIAL "), and this installation keeps no copy of it: set up the disc first, then select the patch.");
+    }
     std::puts("progress 0.01 Preparing the launcher files");
     std::fflush(stdout);
-    start(setup(image.empty() ? retained : image, image.empty()), true);
+    start(setup(image.empty() ? retained : image, image.empty(), patch), true);
     std::ifstream log(log_path, std::ios::binary);
     if (!log) throw std::runtime_error("Could not read the setup log.");
     char buffer[8192];
@@ -760,7 +812,9 @@ void store_settings() {
 void refresh(const wchar_t* message = nullptr) {
     bool current = ready(region);
     bool installed = current || !previous.empty();
-    SetWindowTextW(status, message ? message : current ? GAME_TITLE_W L" is installed on this PC."
+    auto edition = edition_of(region);
+    std::wstring built = edition ? std::wstring(GAME_TITLE_W L" (") + edition->name + L") is installed on this PC." : L"";
+    SetWindowTextW(status, message ? message : edition ? built.c_str() : current ? GAME_TITLE_W L" is installed on this PC."
         : installed ? L"Use Update Game to build this version from your installed disc image."
         : standalone ? GAME_CHOOSE_W L" for a new installation, or use an existing Standard or Portable installation."
         : L"Click " GAME_CHOOSE_W L" to select " GAME_DISC_CHOICE_W L" " GAME_DISC_W L" disc (" GAME_SERIAL_W L").");
@@ -771,14 +825,15 @@ void refresh(const wchar_t* message = nullptr) {
     if (managed) SetWindowTextW(check_update, L"Updated by RecompLauncher");
     SetWindowTextW(rebuild, standalone ? L"Use existing installation…" : L"Update Game");
     EnableWindow(change_folder, idle && !managed);
-    EnableWindow(alternate_disc, idle && !current);
+    // With editions, another disc or a mod's patch may replace a finished build.
+    EnableWindow(alternate_disc, idle && (!current || !game::editions.empty()));
     EnableWindow(automatic_updates, idle && updates::configured());
     SendMessageW(automatic_updates, BM_SETCHECK, updates::automatic() ? BST_CHECKED : BST_UNCHECKED, 0);
     EnableWindow(rebuild, idle && !managed);
     EnableWindow(rebuild_game, idle && current);
     EnableMenuItem(options, 104, MF_BYCOMMAND | (idle && !managed ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(options, 105, MF_BYCOMMAND | (updates::configured() ? MF_ENABLED : MF_GRAYED));
-    EnableMenuItem(options, 106, MF_BYCOMMAND | (idle && !current ? MF_ENABLED : MF_GRAYED));
+    EnableMenuItem(options, 106, MF_BYCOMMAND | (idle && (!current || !game::editions.empty()) ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(options, 107, MF_BYCOMMAND | (idle && !managed ? MF_ENABLED : MF_GRAYED));
     CheckMenuItem(options, 105, MF_BYCOMMAND | (updates::automatic() ? MF_CHECKED : MF_UNCHECKED));
     for (auto control : {window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, vsync, fps_counter, dead_zone, hdr, hdr_paper,
@@ -804,13 +859,24 @@ void click(bool disc = false, bool reuse = false, fs::path input = {}) {
         refresh(L"Playing. Close the game to return here.");
         ShowWindow(main_window, SW_MINIMIZE);
     } else {
-        if (ready(region) && input != region) { refresh(); return; }
-        if (input.empty()) input = reuse ? previous : choose(main_window, L"Choose the image of your " GAME_DISC_W L" disc",
-                                                             GAME_SYSTEM_W L" disc images" GAME_DISC_PATTERN_W L"All files\0*.*\0");
+        if (ready(region) && input != region && game::editions.empty()) { refresh(); return; }
+        if (input.empty()) input = reuse ? previous : choose(main_window, game::editions.empty()
+                                                                 ? L"Choose the image of your " GAME_DISC_W L" disc"
+                                                                 : L"Choose the image of your " GAME_DISC_W L" disc, or a mod's patch",
+                                                             GAME_SYSTEM_W L" disc images" GAME_SETUP_PATTERN_W L"All files\0*.*\0");
         if (input.empty()) return;
         if (!install_location(input)) return;
+        fs::path patch;
+        if (!reuse && is_patch(input)) {
+            patch = input;
+            input = patch_base();
+            reuse = !input.empty();
+            if (!reuse) input = choose(main_window, L"Choose the image of your " GAME_DISC_W L" disc (" GAME_SERIAL_W L") for the patch",
+                                       GAME_SYSTEM_W L" disc images" GAME_DISC_PATTERN_W L"All files\0*.*\0");
+            if (input.empty()) return;
+        }
         read_settings();
-        start(setup(input, reuse), true);
+        start(setup(input, reuse, patch), true);
         refresh(L"Checking the disc, fetching the build tools and compiling. Open Log shows progress.");
     }
     SetTimer(main_window, 1, 300, nullptr);
@@ -992,7 +1058,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             controls_hint = view::label(Page::Controls, L"", 632, controls_top + controls_more + 152, 306, 24);
 
             change_folder = view::button(Page::Build, L"Choose installation folder…", 107, 375, 140, 270, 38);
-            alternate_disc = view::button(Page::Build, L"Set up from disc…", 151, 653, 140, 285, 38);
+            alternate_disc = view::button(Page::Build, game::editions.empty() ? L"Set up from disc…" : L"Set up from disc or patch…", 151, 653, 140, 285, 38);
             check_update = view::button(Page::Build, L"Check for Updates…", 104, 375, 202, 270, 38);
             rebuild_game = view::button(Page::Build, L"Rebuild game", 109, 653, 202, 285, 38);
             log_button = view::button(Page::Build, L"Open Log", 102, 375, 270, 270, 38);
@@ -1241,11 +1307,18 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         if (managed && !args.empty() && args[0] == L"--play") return managed_play(args);
         if (args.size() == 2 && args[0] == L"--setup-disc") pending_disc = fs::absolute(args[1]);
         else if (!args.empty()) {
-            if (args[0] == L"--prepare" && args.size() == 2) start(setup(args[1]), true);
+            if (args[0] == L"--prepare" && args.size() == 2 && is_patch(args[1])) {  // a mod's patch on the kept retail disc
+                auto base = patch_base();
+                if (base.empty()) throw std::runtime_error("A patch goes on your " GAME_DISC " disc (" GAME_SERIAL "), and this installation keeps no copy of it: give the disc image after the patch.");
+                start(setup(base, true, args[1]), true);
+            }
+            else if (args[0] == L"--prepare" && args.size() == 3 && is_patch(args[1])) start(setup(args[2], false, args[1]), true);
+            else if (args[0] == L"--prepare" && args.size() == 2) start(setup(args[1]), true);
             else if (args[0] == L"--update-game" && ready(region) && args.size() == 1) return 0;
             else if (args[0] == L"--update-game" && !previous.empty() && args.size() == 1) start(setup(previous, true), true);
             else if (args[0] == L"--verify" && args.size() == 1) start(game_command(true), false, true);
-            else throw std::runtime_error("Use --prepare IMAGE for first setup, --update-game to rebuild an installation, or --verify.");
+            else throw std::runtime_error(game::editions.empty() ? "Use --prepare IMAGE for first setup, --update-game to rebuild an installation, or --verify."
+                                                         : "Use --prepare IMAGE (or PATCH [IMAGE]) for setup, --update-game to rebuild an installation, or --verify.");
             WaitForSingleObject(child, INFINITE);
             bool built = preparing;
             DWORD code = finish();

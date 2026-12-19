@@ -3,15 +3,18 @@
 # compiler, CMake, Ninja, Python and SDL2 of the system (the Windows worker, prepare_windows.ps1, downloads its own; a
 # Linux system installs them from its packages). It prints "progress <0-1> <step>" lines between the tools' own output.
 #
-#   prepare_linux.sh --build-root <dir> (--image <file> | --reuse <folder>) [--built]
+#   prepare_linux.sh --build-root <dir> (--image <file> | --reuse <folder>) [--patch <file>] [--built]
 #
 #   --image <file>      the player's .iso (first setup, or a new copy)
 #   --reuse <folder>    build from the disc image an earlier installation kept, instead of --image
+#   --patch <file>      a mod's xdelta patch: applied to the retail disc given by --image or --reuse, and the mod is built
 #   --build-root <dir>  where the installation goes: <dir>/SLUS-20487 is made and filled
 #   --built             the launcher found a finished build: return at once when the same image is given again
 #   --check-tools       only check that the build's tools and libraries are installed
 #
-# Steps: check that the image is the USA disc (check_disc.py), check the tools, copy the translator's source into the
+# The game may be the retail disc or a known mod of it (check_disc.py's EDITIONS): the "ready" marker's second line names
+# the one built, so the launcher gives a mod its own memory card and saves.
+# Steps: check that the image is the USA disc or a known mod's (check_disc.py), check the tools, copy the translator's source into the
 # installation, link the image into it, then run build_game.sh there. The graphics library build_game.sh downloads
 # (wgpu-native, checked against its SHA-256) is kept in ~/.cache/mega-man-x7-recomp for later builds.
 if [ -z "${BASH_VERSION:-}" ] || [ "${BASH_VERSINFO:-0}" -lt 4 ]; then
@@ -32,11 +35,12 @@ on_exit() {
 }
 trap on_exit EXIT
 
-image= reuse= build_root= built=0 check_tools=0
+image= reuse= patch= build_root= built=0 check_tools=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --image) image="${2:?--image needs a file}"; shift ;;
     --reuse) reuse="${2:?--reuse needs a folder}"; shift ;;
+    --patch) patch="${2:?--patch needs a file}"; shift ;;
     --build-root) build_root="${2:?--build-root needs a folder}"; shift ;;
     --built) built=1 ;;
     --check-tools) check_tools=1 ;;
@@ -153,19 +157,35 @@ if [ -n "$image" ]; then
   [ -f "$image" ] || fail "The disc image is not there: $image"
   image="$(realpath "$image")"
   stamp="$image|$(stat -c '%s|%Y' "$image")"
+  if [ -n "$patch" ]; then
+    [ -f "$patch" ] || fail "The patch is not there: $patch"
+    patch="$(realpath "$patch")"
+    stamp="$stamp|$patch|$(stat -c '%s|%Y' "$patch")"
+  fi
   if [ "$built" = 1 ] && [ -f "$marker" ] && [ "$(cat "$stamp_file" 2> /dev/null)" = "$stamp" ]; then step 1 "Already built"; exit 0; fi
   checked="$image"
 else
   checked="$(realpath "$reuse")/games/$Game/disc.iso"
   [ -f "$checked" ] || fail "That installation no longer has its disc image. Select your disc image again."
 fi
+wrong() { failed=1; say "wrong-input game $1"; say "Linux setup: $1"; exit 3; }
+if [ -n "$patch" ]; then
+  [ -f "$patch" ] || fail "The patch is not there: $patch"
+  patch="$(realpath "$patch")"
+  [ "$(head -c 4 "$patch" | od -An -tx1 | tr -d ' \n')" = d6c3c400 ] || wrong "This file is not an xdelta patch. Select the mod's .xdelta file, or a disc image."
+fi
 code=0
 reason_file="$(mktemp)"
-python3 -I "$here/check_disc.py" "$checked" 2> "$reason_file" || code=$?
+identified="$(python3 -I "$here/check_disc.py" "$checked" 2> "$reason_file")" || code=$?
 reason="$(cat "$reason_file")"
 rm -f "$reason_file"
-if [ "$code" = 3 ]; then failed=1; say "wrong-input game $reason"; say "Linux setup: $reason"; exit 3; fi
+if [ "$code" = 3 ]; then wrong "$reason"; fi
 [ "$code" = 0 ] || fail "${reason:-The disc image could not be checked.}"
+printf '%s\n' "$identified" | grep -v '^edition ' || true
+edition="$(printf '%s\n' "$identified" | sed -n 's/^edition \([^ ]*\).*/\1/p')"
+if [ -n "$patch" ] && [ "$edition" != retail ]; then
+  wrong "A patch goes on the unmodified USA retail disc, and this image is already a mod's. Select the image made from your own $Serial disc."
+fi
 check_tools
 
 mkdir -p "$region"
@@ -173,11 +193,28 @@ exec 9> "$region/build.lock"
 if command -v flock > /dev/null && ! flock -n 9; then fail "Another setup is building this installation. Wait for it to finish."; fi
 rm -f "$marker"
 free=$(free_kib "$region")
-[ "$free" -ge $((1024 * 1024)) ] || fail "Not enough free space for the game's build: $((free / 1024)) MB free, about 1 GB needed."
+needed=$((1024 * 1024))
+[ -z "$patch" ] || needed=$((needed + $(stat -c %s "$checked") / 1024))  # a patched disc is a new file in the installation
+[ "$free" -ge "$needed" ] || fail "Not enough free space for the game's build: $((free / 1024)) MB free, about $((needed / 1024)) MB needed."
 
 step 0.03 "Preparing the game folder"
 cp -R "$translator/." "$region/"
-if [ -n "$image" ]; then
+if [ -n "$patch" ]; then
+  step 0.05 "Applying the patch to your disc"
+  mkdir -p "$game_folder"
+  code=0
+  reason_file="$(mktemp)"
+  applied="$(python3 -I "$here/check_disc.py" --patch "$checked" "$patch" "$disc" 2> "$reason_file")" || code=$?
+  reason="$(cat "$reason_file")"
+  rm -f "$reason_file"
+  if [ "$code" = 3 ]; then wrong "$reason"; fi
+  [ "$code" = 0 ] || fail "${reason:-The patch could not be applied.}"
+  printf '%s\n' "$applied" | grep -v '^edition ' || true
+  edition="$(printf '%s\n' "$applied" | sed -n 's/^edition \([^ ]*\).*/\1/p')"
+fi
+if [ -n "$patch" ]; then
+  :
+elif [ -n "$image" ]; then
   set_disc_image "$image" "$disc"
 else
   earlier="$(realpath "$reuse")/games/$Game"
@@ -218,7 +255,9 @@ if [ ! -d "$libraries" ] && [ -d "$third_party" ]; then
 fi
 rm -rf "$downloads"
 
-printf '%s\n' "$Serial" > "$marker.tmp"
-[ -z "$stamp" ] || printf '%s' "$stamp" > "$stamp_file"
+printf '%s\n%s\n' "$Serial" "${edition:-retail}" > "$marker.tmp"
+# A build from a kept disc (a rebuild, or a patch on it) leaves no stamp, so choosing the image of an earlier build
+# again builds it again instead of finding it built.
+if [ -n "$stamp" ]; then printf '%s' "$stamp" > "$stamp_file"; else rm -f "$stamp_file"; fi
 mv -f "$marker.tmp" "$marker"
 step 1 "Ready to play"

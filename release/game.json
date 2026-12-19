@@ -14,7 +14,7 @@
   "game_dir": "games/mmx7",
   "build_dir": "build/native-mmx7",
   "memory_card": "mmx7.ps2",
-  "scripts": ["scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt", "scripts/mmx7-entries.txt", "scripts/mmx7-widescreen.txt", "scripts/mmx7-picture.txt", "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini"],
+  "scripts": ["scripts/prepare_windows.ps1", "scripts/build_game.sh", "scripts/check_disc.py", "scripts/vcdiff.py", "scripts/mmx7_vectors.py", "scripts/mmx7-vu-layouts.txt", "scripts/mmx7-entries.txt", "scripts/mmx7-widescreen.txt", "scripts/mmx7-picture.txt", "scripts/mmx7-hud.txt", "scripts/mmx7-buttons.txt", "scripts/keys.ini"],
   "linux_scripts": ["scripts/prepare_linux.sh"],
   "picture": {
     "lines": 224,
@@ -24,6 +24,9 @@
   "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their shape. Motion blur off shows each of the game's half-height pictures as it is.",
   "disc_formats": ["iso"],
   "build_time": "a few minutes",
+  "editions": [
+    {"id": "ns152", "name": "N's Edition 1.5.2", "folder": "N's Edition", "memory_card": "mmx7_ns.ps2"}
+  ],
   "options": [
     {
       "name": "motion_blur",

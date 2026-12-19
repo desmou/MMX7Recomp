@@ -400,10 +400,16 @@ class Manifest(unittest.TestCase):
         self.assertEqual(self.profile["folders"], {"game": [{"path": "{data}/Installations"}],
                                                    "saves": [{"path": "{data}/Memory Cards"}],
                                                    "logs": [{"path": "{data}/logs"}]})
-        self.assertEqual(self.profile["saves"], ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini"])
-        for text in ('(user / L"Memory Cards/" GAME_MEMORY_CARD_W)', '#define GAME_MEMORY_CARD_W L"mmx7.ps2"', 'L"keys.ini"',
-                     'data / L"logs"', 'data / L"Installations"'):
+        # N's Edition (release/game.json's editions) keeps its own card, and its keys.ini in its own folder.
+        self.assertEqual(self.profile["saves"], ["{data}/Memory Cards/mmx7.ps2", "{data}/keys.ini",
+                                                 "{data}/Memory Cards/mmx7_ns.ps2", "{data}/N's Edition/keys.ini"])
+        for text in ('(user / L"Memory Cards" / (edition ? edition->memory_card : GAME_MEMORY_CARD_W))',
+                     '#define GAME_MEMORY_CARD_W L"mmx7.ps2"', 'L"keys.ini"', 'data / L"logs"', 'data / L"Installations"',
+                     "return edition ? user / edition->folder : user;"):
             self.assertIn(text, self.launcher)
+        game = json.loads((ROOT / "release/game.json").read_text(encoding="utf-8"))
+        self.assertEqual(game["editions"], [{"id": "ns152", "name": "N's Edition 1.5.2", "folder": "N's Edition",
+                                             "memory_card": "mmx7_ns.ps2"}])
 
     def test_every_setting_is_an_option_the_launcher_reads(self):
         accepted = {"--windowed", "--fullscreen", "--fps=off", "--fps=120", "--fps=180", "--fps=240"}
