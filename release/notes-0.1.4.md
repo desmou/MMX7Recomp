@@ -7,6 +7,7 @@ Play the USA PlayStation 2 edition of *Mega Man X7* on Windows x64. The launcher
 ### New in this release
 
 - **N's Edition 1.5.2.** The launcher can also build *Mega Man X7 N's Edition*, the fan mod by Normal Man (N) that reworks the game's balance and fixes many of its problems. Select the mod's `.xdelta` patch with **Build & updates → Set up from disc or patch…** and setup applies it to your disc image itself, or select a disc image you have already patched. The mod keeps its own memory card, quick saves and settings, and Home names the edition installed. The mod is not included: get version 1.5.2 from its author. [How it works](https://github.com/desmou/MMX7Recomp/blob/v0.1.4/README.md#ns-edition)
+- **Settings in the usual places.** The launcher's settings now sit in the tabs most PC games use: **Gameplay**, **Controls**, **Display** (window, frame rate, aspect ratio, VSync, HDR), **Graphics** (internal resolution, scaling filter, text and menus, motion blur) and **Interface** (FPS counter, button prompts). *Picture look* is now called **Scaling filter**, and **F2** switches to the next one during play.
 
 This version builds the game again from the disc image your installation kept, which takes a few minutes. Saves and settings are kept. Accept the update when it is offered, or click **Build & updates → Check for Updates…**.
 

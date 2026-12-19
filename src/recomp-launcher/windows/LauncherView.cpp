@@ -219,26 +219,27 @@ const wchar_t* name_of(Page which) {
     switch (which) {
     case Page::Home:
         return L"Home";
-    case Page::Display:
-    case Page::Picture:
-        return L"Graphics";
-    case Page::Game:
-        return L"Game settings";
+    case Page::Gameplay:
+        return L"Gameplay";
     case Page::Controls:
         return L"Controls";
+    case Page::Display:
+        return L"Display";
+    case Page::Graphics:
+        return L"Graphics";
+    case Page::Audio:
+        return L"Audio";
+    case Page::Interface:
+        return L"Interface";
+    case Page::Accessibility:
+        return L"Accessibility";
     case Page::Build:
         return L"Build & updates";
     default:
         return L"";
     }
 }
-bool graphics_page() { return page == Page::Display || page == Page::Picture; }
-bool active(int id) {
-    return (id == Home && page == Page::Home) || (id == Graphics && graphics_page()) ||
-           (id == Game && page == Page::Game) || (id == Controls && page == Page::Controls) ||
-           (id == Build && page == Page::Build) || (id == Display && page == Page::Display) ||
-           (id == Picture && page == Page::Picture);
-}
+bool active(int id) { return id >= Home && id <= Build && page == static_cast<Page>(id - Home); }
 bool visible(const Element& e) {
     if (e.id == 1)
         return is_installed;
@@ -246,8 +247,6 @@ bool visible(const Element& e) {
         return !is_installed;
     if (e.id == 103)
         return package_only || (is_installed && !is_current);
-    if (e.id >= Display && e.id <= Picture)
-        return graphics_page();
     return e.page == Page::All || e.page == page;
 }
 
@@ -582,7 +581,7 @@ bool draw_item(const DRAWITEMSTRUCT& d) {
     }
     const int id = d.CtlID;
     const bool primary = id == 1 || id == 106;
-    const bool nav = id >= Home && id <= Build, tab = id >= Display && id <= Picture, current = active(id);
+    const bool nav = id >= Home && id <= Build, current = active(id);
     const bool hover = GetPropW(d.hwndItem, L"Launcher.Hover") != nullptr,
                pressed = (d.itemState & ODS_SELECTED) != 0;
     const bool sidebar = nav || primary || id == 103;
@@ -623,8 +622,6 @@ bool draw_item(const DRAWITEMSTRUCT& d) {
             fill(g, tint(accent), 0, 0, w, h);
             Pen edge(tint(color(current ? cyan : theme::button_edge, COLOR_WINDOWTEXT)), 1);
             g.DrawRectangle(&edge, 0.f, 0.f, w - 1, h - 1);
-            if (current && tab)
-                fill(g, tint(color(cyan, COLOR_HIGHLIGHTTEXT)), 0, h - px(3), w, px(3));
         }
     }
     std::wstring caption;

@@ -70,7 +70,7 @@ PUBLIC_NAMES = {"recomplauncher.json", ".github/workflows/community.yml", "relea
                 # where each game kept its own copy of the launcher before it was shared: its history holds them
                 "release/install_windows.ps1", "release/launcher_linux.sh", "tests/windows_install.ps1"}
 # What the copy of the shared launcher may hold: its sources, templates, tools and tests, as text.
-LAUNCHER_FOLDERS = {"windows", "linux", "tools", "tests"}
+LAUNCHER_FOLDERS = {"windows", "linux", "tools", "tests", "docs"}
 LAUNCHER_KINDS = {".cpp", ".h", ".py", ".ps1", ".sh", ".md", ".txt", ".json"}
 # The compiler of the launcher itself. The game is compiled on the player's PC with the tools scripts/portable.ps1 names.
 LLVM_MINGW = ("https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-x86_64.zip",

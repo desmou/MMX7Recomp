@@ -42,7 +42,9 @@ OPAQUE = ("background", "panel", "input", "white", "secondary", "accent", "actio
 TRANSLUCENT = ("hero_from", "hero_to", "hero_dots", "hero_grid", "hero_rows", "halo", "halo_edge", "ring", "ring_light",
                "ring_red", "tick_major", "tick_minor", "callout_line", "callout_dot", "callout_low", "sidebar_from",
                "sidebar_to", "sidebar_corner", "sidebar_stripes")
-PAGES = {"Display": 1, "Controls": 2}
+# The settings tabs every launcher shares, in the sidebar's order, and how many of the game's own settings each has room
+# for below the launcher's. Display is full; Audio and Accessibility show only when a game puts a setting on them.
+PAGES = {"Gameplay": 2, "Controls": 2, "Display": 0, "Graphics": 3, "Audio": 6, "Interface": 4, "Accessibility": 6}
 
 
 def use(root):
@@ -94,7 +96,7 @@ def check(profile):
     """The profile as read, once every key the launcher needs is there and well formed."""
     if not isinstance(profile, dict):
         raise ValueError(f"{PROFILE} must hold one object")
-    known = set(TEXT) | {"scripts", "linux_scripts", "picture", "display_hint", "options", "art", "disc_formats",
+    known = set(TEXT) | {"scripts", "linux_scripts", "picture", "display_hint", "graphics_hint", "options", "art", "disc_formats",
                          "build_time", "documents", "editions"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
@@ -119,6 +121,8 @@ def check(profile):
     for n, label in enumerate(picture["sizes"]):
         _text(label, f"picture.sizes[{n}]")
     _text(profile.get("display_hint"), "display_hint")
+    if "graphics_hint" in profile:
+        _text(profile["graphics_hint"], "graphics_hint")
     if profile.get("disc_formats") not in (["iso"], ["cue", "bin", "iso"]):
         raise ValueError(f"{PROFILE}: disc_formats is [\"iso\"], or [\"cue\", \"bin\", \"iso\"] when setup reads a CUE and its BIN")
     _text(profile.get("build_time"), "build_time", r"[a-z][a-z ]*[a-z]")
@@ -164,8 +168,10 @@ def check(profile):
             _text(label, f"{where}.choices")
         if "menu" in option:
             _text(option["menu"], f"{where}.menu")
-    if sum(o["page"] == "Display" for o in options) > 1 or sum(o["page"] == "Controls" for o in options) > 2:
-        raise ValueError(f"{PROFILE}: the Display page has room for one option and the Controls page for two")
+    for page, room in PAGES.items():
+        if sum(o["page"] == page for o in options) > room:
+            raise ValueError(f"{PROFILE}: the {page} page has room for {room} of the game's own settings"
+                             + (" (a setting of the picture goes on Graphics)" if page == "Display" else ""))
     art = profile.get("art")
     if not isinstance(art, dict) or set(art) != {"title", "recomp", "colors", "emblem", "hero", "icon"}:
         raise ValueError(f"{PROFILE}: art needs title, recomp, colors, emblem, hero and icon")
@@ -333,6 +339,7 @@ def header(profile=None):
         f"#define GAME_KICKER_W {_wide(art['title'][0])}",
         f"#define GAME_NAME_W {_wide(art['title'][1])}",
         f"#define GAME_DISPLAY_HINT_W {_wide(p['display_hint'])}",
+        f"#define GAME_GRAPHICS_HINT_W {_wide(p.get('graphics_hint', ''))}",
         f"#define GAME_BUILD_TIME_W {_wide(p['build_time'])}",
         "// The disc images setup reads (disc_formats): the button, the Home line, the file chooser's types and the guide.",
         "#define GAME_CHOOSE_W " + ('L"Choose disc…"' if cue(p) else 'L"Choose ISO…"'),

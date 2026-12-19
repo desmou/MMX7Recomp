@@ -11,6 +11,7 @@ launcher, named and drawn as before, with its own settings.
 | `linux/` | The Linux launcher `launcher_linux.sh` (a template). |
 | `tools/` | The packager and release tools: `recomp_profile.py` (the game's profile), `recomp_package.py`, `recomp_updates.py` (WinSparkle feed signing), `recomp_release_check.py`, `recomp_history.py`, `recomp_icon.py`. |
 | `tests/` | `windows_install.ps1`, the installer's test driver (a template), which a game's tests run; `test_profile.py`, this repository's own tests. |
+| `docs/` | `SETTINGS.md`: the settings tabs every game shares, which setting goes on which, how settings are named and added, and the rules for what needs a rebuild. Read it before adding, moving or renaming a setting. |
 
 ## How a game uses it
 
@@ -50,11 +51,12 @@ update-public-key.txt, launcher-catalogs.json, public-files.sha256), `recomplaun
 | `scripts`, `linux_scripts` | `scripts/prepare_windows.ps1`, … | The setup workers and game inputs players receive under `Source/` |
 | `picture` | `{"lines": 224, "ultrawide": true, "sizes": [6 labels]}` | One picture's height (each resolution step adds it), whether Ultrawide is offered, the resolution list's labels |
 | `display_hint` | | The text under the Display page's settings |
+| `graphics_hint` | | Optional: the text under the Graphics page's settings |
 | `disc_formats` | `["iso"]` | `["iso"]`, or `["cue", "bin", "iso"]` when the game's setup also reads a CUE with its BIN: the Choose ISO… or Choose disc… button, the file chooser, Home's line and the guide follow it |
 | `build_time` | `a few minutes` | How long the first build takes, in the Setup Guide |
 | `documents` | | Optional: files the release archives carry beside README.md (`VERIFICATION.md`, `tests/verify_player.py`, …) |
 | `editions` | | Optional: mods of the disc that setup also builds, each `{id, name, folder, memory_card}`. The game's setup names the one it built on the `ready` marker's second line (empty or `retail`: the disc itself); the launcher then keeps that mod's keys.ini and quick saves in `folder` of the data folder (seeded with the disc's keys.ini) and uses its own memory card, names it on Home, and accepts a mod's `.xdelta` patch besides a disc image: setup is given `-Patch`/`--patch` with the retail disc the installation kept, or the one the player chooses next. With editions, Set up from disc or patch… stays available after a build, so either may replace the other, and `--prepare PATCH [IMAGE]` sets up a mod from the command line |
-| `options` | motion blur | The game's own on/off settings: `name` (the keys.ini line and the `--name=on\|off` Play option), `label`, `page` (`Display`, at most one; `Controls`, at most two), `default`, `choices` (`[value, label]` in list order) and an optional `menu` word for the Linux help |
+| `options` | motion blur | The game's own on/off settings: `name` (the keys.ini line and the `--name=on\|off` Play option), `label`, `page` (the tab it goes on: `Gameplay` or `Controls`, at most two each; `Graphics`, at most three; `Interface`, at most four; `Audio` or `Accessibility`, at most six, and those tabs show only then; never `Display`, which is full), `default`, `choices` (`[value, label]` in list order) and an optional `menu` word for the Linux help |
 | `art` | | `title` (the two lines above RECOMP), `recomp` (`large`: RECOMP as the title's third line; `small`: a line in the kicker's type), `colors` (every colour the launcher draws: `#rrggbb`, or `#aarrggbb` for the artwork), `emblem` (`shapes` and `lines` around 0,0, or around an optional `origin`), `hero` (Home's picture: the gradient's `angle`, the `emblems` placed on it as `[x, y, size, angle]`, and `backdrop` shapes behind its grid) and `icon` (facets on a 64-unit square) |
 
 `recomp_profile.check` lists what is missing or malformed. All art must be original: no logos, characters, box art or

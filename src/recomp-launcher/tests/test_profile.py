@@ -74,13 +74,17 @@ def example():
     }
 
 
-def with_display_option():
-    """The other shape: one option on the Display page, none on Controls, ultrawide offered, and a mod setup also builds."""
+def with_other_tabs():
+    """The other shape: settings on Gameplay, Graphics, Audio and Accessibility (the last two tabs show only then), none
+    on Controls, a note under Graphics, ultrawide offered, and a mod setup also builds."""
     profile = example()
     profile["picture"]["ultrawide"] = True
+    profile["graphics_hint"] = "Soft picture blends each picture with the one before."
     profile["editions"] = [{"id": "hard20", "name": "Hard Mode 2.0", "folder": "Hard Mode", "memory_card": "exq_hard.ps2"}]
-    profile["options"] = [{"name": "soft_picture", "label": "Soft picture", "page": "Display", "default": "on",
-                           "choices": [["on", "On"], ["off", "Off"]]}]
+    def option(name, label, page):
+        return {"name": name, "label": label, "page": page, "default": "on", "choices": [["on", "On"], ["off", "Off"]]}
+    profile["options"] = [option("soft_picture", "Soft picture", "Graphics"), option("skip_intro", "Skip intro", "Gameplay"),
+                          option("loud_music", "Loud music", "Audio"), option("big_text", "Big text", "Accessibility")]
     return profile
 
 
@@ -99,7 +103,7 @@ def without_options():
 
 class Profile(unittest.TestCase):
     def test_the_examples_are_accepted(self):
-        for profile in (example(), with_display_option(), without_options()):
+        for profile in (example(), with_other_tabs(), without_options()):
             self.assertIs(recomp_profile.check(profile), profile)
 
     def test_malformed_profiles_are_refused(self):
@@ -117,7 +121,10 @@ class Profile(unittest.TestCase):
             "upper-case colour": changed(lambda p: p["art"]["colors"].update(panel="#A0B0C0")),
             "opaque colour with alpha": changed(lambda p: p["art"]["colors"].update(panel="#ffa0b0c0")),
             "missing colour": changed(lambda p: p["art"]["colors"].pop("ring")),
-            "two Display options": changed(lambda p: p["options"].extend(with_display_option()["options"] * 2)),
+            "a Display option": changed(lambda p: p["options"].append({**copy.deepcopy(p["options"][0]), "name": "d", "page": "Display"})),
+            "four Graphics options": changed(lambda p: p["options"].extend(
+                {**copy.deepcopy(p["options"][0]), "name": f"g{n}", "page": "Graphics"} for n in range(4))),
+            "graphics hint not text": changed(lambda p: p.update(graphics_hint=["x"])),
             "three Controls options": changed(lambda p: p["options"].append(
                 {**copy.deepcopy(p["options"][0]), "name": "third"})),
             "repeated option": changed(lambda p: p["options"].append(copy.deepcopy(p["options"][0]))),
@@ -185,7 +192,7 @@ class Profile(unittest.TestCase):
         self.assertIn('if [ -z "$image" ] && ready "$region"; then echo "progress 1 Already built"; return 0; fi', text)
         self.assertIn("patches=0", text)
         self.assertNotIn("setup <patch.xdelta> [<disc.iso>]", text)
-        wide = recomp_profile.render(template, with_display_option()).decode("utf-8")
+        wide = recomp_profile.render(template, with_other_tabs()).decode("utf-8")
         self.assertIn("ultrawide) set_key widescreen ultrawide", wide)
         self.assertNotIn("--free-camera", wide)
         self.assertIn("patches=1", wide)
@@ -224,7 +231,7 @@ class Profile(unittest.TestCase):
             self.assertIn(line, text)
         self.assertIn("std::array<Edition, 0> editions{{", text)
         self.assertIn("#define GAME_SETUP_PATTERN_W GAME_DISC_PATTERN_W", text)
-        mod = recomp_profile.header(with_display_option()).decode("utf-8")
+        mod = recomp_profile.header(with_other_tabs()).decode("utf-8")
         for line in ("std::array<Edition, 1> editions{{", '    Edition{"hard20", L"Hard Mode 2.0", L"Hard Mode", L"exq_hard.ps2"},',
                      '#define GAME_SETUP_PATTERN_W L" (*.cue, *.bin, *.iso, *.xdelta)\\0*.cue;*.bin;*.iso;*.xdelta\\0"'):
             self.assertIn(line, mod)
@@ -236,10 +243,22 @@ class Profile(unittest.TestCase):
 
 
 class Sources(unittest.TestCase):
+    def test_the_settings_guide_names_the_launchers_tabs_in_order_with_their_room(self):
+        # docs/SETTINGS.md's tab table, the profile's PAGES and the window's Page list say the same tabs in the same order
+        guide = (ROOT / "docs/SETTINGS.md").read_text(encoding="utf-8")
+        table = guide.split("## The tabs", 1)[1].split("\n\n- ", 1)[0]
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in table.splitlines() if line.startswith("| ")]
+        documented = {row[0]: int(row[-1]) for row in rows[2:]}  # under the heading and its rule
+        self.assertEqual(list(documented), list(recomp_profile.PAGES))
+        self.assertEqual(documented, recomp_profile.PAGES)
+        enum = re.search(r"enum class Page \{([^}]*)\}", (ROOT / "windows/LauncherView.h").read_text(encoding="utf-8")).group(1)
+        self.assertEqual([p.strip() for p in enum.split(",")], ["Home", *recomp_profile.PAGES, "Build", "All"])
+
     def test_no_game_is_written_into_the_shared_sources(self):
         names = re.compile(r"Mega ?Man|MMX|Galerians|\bContra\b|Command Mission|S[LC][UEP][SMD][-_]\d{3}|mmx\d|\bga\b|\bcss\b",
                            re.IGNORECASE)
-        for path in sorted((ROOT / "windows").iterdir()) + sorted((ROOT / "linux").iterdir()) + sorted((ROOT / "tools").glob("*.py")):
+        for path in (sorted((ROOT / "windows").iterdir()) + sorted((ROOT / "linux").iterdir()) + sorted((ROOT / "tools").glob("*.py"))
+                     + sorted((ROOT / "docs").glob("*.md"))):
             with self.subTest(path.name):
                 found = names.findall(path.read_text(encoding="utf-8"))
                 self.assertEqual(found, [])
@@ -252,7 +271,7 @@ class Sources(unittest.TestCase):
                    '#define LAUNCHER_SUPPORT_SHA L"0"\n#define LAUNCHER_VERSION_W L"1.0.0"\n'
                    '#define LAUNCHER_BUILD_NUMBER 1\n#define LAUNCHER_BUILD_W L"1"\n'
                    '#define LAUNCHER_RELEASES_W L"https://example.invalid/releases"\n')
-        for shape in (example, with_display_option, without_options):
+        for shape in (example, with_other_tabs, without_options):
             with self.subTest(shape.__name__), tempfile.TemporaryDirectory() as work:
                 Path(work, "game.h").write_bytes(recomp_profile.header(shape()))
                 Path(work, "channel.h").write_text(channel, encoding="ascii")

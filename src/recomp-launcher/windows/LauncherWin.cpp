@@ -35,11 +35,11 @@ constexpr auto disc_image = GAME_GAME_DIR_W L"/disc.iso";
 fs::path source, data, user, root, region, previous, log_path, previous_installations, pending_disc;
 bool portable, standalone, managed;
 HWND main_window, status, action, log_button, rebuild, choose_disc, check_update;
-HWND window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, keys_button, saves_button, rebuild_game;
+HWND window_mode, resolution, frame_rate, aspect_ratio, scaling_filter, sharp_2d, keys_button, saves_button, rebuild_game;
 HWND vsync, fps_counter, dead_zone, hdr, hdr_paper, hdr_peak, button_prompts;
 std::array<HWND, game::options.size()> option_fields{};  // the game's own settings (game::options)
 HWND change_folder, alternate_disc, automatic_updates;
-HWND display_hint, game_hint, controls_hint;
+HWND display_hint, graphics_hint, interface_hint, audio_hint, accessibility_hint, game_hint, controls_hint;
 HMENU options;
 HANDLE child = nullptr, setup_job = nullptr;
 bool preparing = false;
@@ -785,7 +785,7 @@ void read_settings() {
     SendMessageW(resolution, CB_SETCURSEL, index_of(resolution, s.scale), 0);
     if (index_of(frame_rate, s.fps) == -1) item(frame_rate, s.fps, (std::to_wstring(s.fps) + L" fps").c_str());
     SendMessageW(frame_rate, CB_SETCURSEL, index_of(frame_rate, s.fps), 0);
-    SendMessageW(picture_look, CB_SETCURSEL, index_of(picture_look, s.look), 0);
+    SendMessageW(scaling_filter, CB_SETCURSEL, index_of(scaling_filter, s.look), 0);
     SendMessageW(sharp_2d, CB_SETCURSEL, index_of(sharp_2d, s.sharp), 0);
     SendMessageW(aspect_ratio, CB_SETCURSEL, index_of(aspect_ratio, s.wide), 0);
     SendMessageW(vsync, CB_SETCURSEL, index_of(vsync, s.sync), 0);
@@ -802,7 +802,7 @@ void read_settings() {
         SendMessageW(option_fields[i], CB_SETCURSEL, index_of(option_fields[i], s.own[i]), 0);
 }
 void store_settings() {
-    Settings s{selected(resolution), selected(frame_rate), selected(picture_look), selected(sharp_2d), selected(aspect_ratio),
+    Settings s{selected(resolution), selected(frame_rate), selected(scaling_filter), selected(sharp_2d), selected(aspect_ratio),
                selected(vsync), selected(fps_counter), selected(dead_zone), selected(hdr), selected(hdr_paper), selected(hdr_peak),
                selected(button_prompts)};
     for (size_t i = 0; i < game::options.size(); ++i) s.own[i] = selected(option_fields[i]);
@@ -836,16 +836,20 @@ void refresh(const wchar_t* message = nullptr) {
     EnableMenuItem(options, 106, MF_BYCOMMAND | (idle && (!current || !game::editions.empty()) ? MF_ENABLED : MF_GRAYED));
     EnableMenuItem(options, 107, MF_BYCOMMAND | (idle && !managed ? MF_ENABLED : MF_GRAYED));
     CheckMenuItem(options, 105, MF_BYCOMMAND | (updates::automatic() ? MF_CHECKED : MF_UNCHECKED));
-    for (auto control : {window_mode, resolution, frame_rate, aspect_ratio, picture_look, sharp_2d, vsync, fps_counter, dead_zone, hdr, hdr_paper,
+    for (auto control : {window_mode, resolution, frame_rate, aspect_ratio, scaling_filter, sharp_2d, vsync, fps_counter, dead_zone, hdr, hdr_paper,
                          hdr_peak, button_prompts})
         EnableWindow(control, idle && !standalone);
     for (auto control : option_fields) EnableWindow(control, idle && !standalone);
     EnableWindow(log_button, !log_path.empty());
     EnableWindow(keys_button, idle && !standalone);
     EnableWindow(saves_button, !standalone);
-    SetWindowTextW(display_hint, standalone ? L"Graphics settings unlock after disc setup."
-        : GAME_DISPLAY_HINT_W);
-    SetWindowTextW(game_hint, standalone ? L"Game settings unlock after disc setup." : L"");
+    SetWindowTextW(display_hint, standalone ? L"Display settings unlock after disc setup." : GAME_DISPLAY_HINT_W);
+    SetWindowTextW(graphics_hint, standalone ? L"Graphics settings unlock after disc setup." : GAME_GRAPHICS_HINT_W);
+    SetWindowTextW(interface_hint, standalone ? L"Interface settings unlock after disc setup." : L"");
+    if (audio_hint) SetWindowTextW(audio_hint, standalone ? L"Audio settings unlock after disc setup." : L"");
+    if (accessibility_hint)
+        SetWindowTextW(accessibility_hint, standalone ? L"Accessibility settings unlock after disc setup." : L"");
+    SetWindowTextW(game_hint, standalone ? L"Gameplay settings unlock after disc setup." : L"");
     SetWindowTextW(controls_hint, standalone ? L"Complete disc setup to edit your keys."
                                              : L"Or during play: F1, then Keys.");
     view::set_install_state(installed, current, standalone, portable);
@@ -919,27 +923,13 @@ void build_progress(bool failed = false) {
 }
 
 void show_page(int command) {
-    switch (command) {
-    case view::Home:
-        view::change_page(Page::Home);
-        break;
-    case view::Graphics:
-    case view::Display:
-        view::change_page(Page::Display);
-        break;
-    case view::Picture:
-        view::change_page(Page::Picture);
-        break;
-    case view::Game:
-        view::change_page(Page::Game);
-        break;
-    case view::Controls:
-        view::change_page(Page::Controls);
-        break;
-    case view::Build:
-        view::change_page(Page::Build);
-        break;
-    }
+    if (command >= view::Home && command <= view::Build) view::change_page(static_cast<Page>(command - view::Home));
+}
+// Whether one of the game's own settings goes on a page (Audio and Accessibility have none of the launcher's).
+bool has_options(Page page) {
+    for (const auto& option : game::options)
+        if (option.page == page) return true;
+    return false;
 }
 LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     try {
@@ -957,34 +947,48 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             action = view::button(Page::All, L"Play", IDOK, 28, 204, 265, 49);
             choose_disc = view::button(Page::All, GAME_CHOOSE_W, 106, 28, 204, 265, 49);
             rebuild = view::button(Page::All, L"Use existing installation…", 103, 28, 261, 265, 29);
-            view::button(Page::All, L"Home", view::Home, 28, 306, 265, 34);
-            view::button(Page::All, L"Graphics", view::Graphics, 28, 343, 265, 34);
-            view::button(Page::All, L"Game settings", view::Game, 28, 380, 265, 34);
-            view::button(Page::All, L"Controls", view::Controls, 28, 417, 265, 34);
-            view::button(Page::All, L"Build & updates", view::Build, 28, 454, 265, 34);
+            {
+                // The sidebar: Home, the settings tabs in their shared order (a tab with nothing on it for this game
+                // is left out), Build & updates; the entries share the room above the status line.
+                struct Entry { const wchar_t* title; int command; };
+                std::vector<Entry> entries{{L"Home", view::Home}, {L"Gameplay", view::Gameplay}, {L"Controls", view::Controls},
+                                           {L"Display", view::Display}, {L"Graphics", view::Graphics}};
+                if (has_options(Page::Audio)) entries.push_back({L"Audio", view::Audio});
+                entries.push_back({L"Interface", view::Interface});
+                if (has_options(Page::Accessibility)) entries.push_back({L"Accessibility", view::Accessibility});
+                entries.push_back({L"Build & updates", view::Build});
+                const int step = std::min(37, (518 - 300) / static_cast<int>(entries.size()));
+                for (size_t i = 0; i < entries.size(); ++i)
+                    view::button(Page::All, entries[i].title, entries[i].command, 28, 300 + step * static_cast<int>(i), 265, step - 3);
+            }
             status = view::label(Page::All, L"", 48, 522, 922, 43);
             SetWindowLongPtrW(status, GWLP_ID, 150);
 
-            view::button(Page::Display, L"Display", view::Display, 375, 118, 143, 33);
-            view::button(Page::Display, L"Picture", view::Picture, 526, 118, 143, 33);
-            window_mode = view::field(Page::Display, L"Window mode", 110, 177);
+            // Each page's settings start under its heading, one row every 42.
+            window_mode = view::field(Page::Display, L"Window mode", 110, 125);
             item(window_mode, 0, L"Windowed");
             item(window_mode, 1, L"Fullscreen");
-            resolution = view::field(Page::Display, L"Resolution", 111, 222);
-            // each step adds the height of one of the game's pictures (automatic_settings)
-            for (int scale = 1; scale <= 6; ++scale) item(resolution, scale, game::picture_sizes[scale - 1]);
-            frame_rate = view::field(Page::Display, L"Frame rate", 113, 267);
+            frame_rate = view::field(Page::Display, L"Frame rate", 113, 167);
             item(frame_rate, 0, L"Original (60 fps)");
             for (int rate : {120, 180, 240})
                 item(frame_rate, rate, (std::to_wstring(rate) + L" fps").c_str());
-            aspect_ratio = view::field(Page::Display, L"Aspect ratio", 118, 312);
+            aspect_ratio = view::field(Page::Display, L"Aspect ratio", 118, 209);
             item(aspect_ratio, 0, L"Original (4:3)");
             item(aspect_ratio, 1, L"Widescreen (16:9)");
             if (game::ultrawide) item(aspect_ratio, 2, L"Ultrawide (fills the window)");
-            vsync = view::field(Page::Display, L"VSync", 119, 357);
+            vsync = view::field(Page::Display, L"VSync", 119, 251);
             item(vsync, 0, L"Fast (no tearing, no waiting)");
             item(vsync, 1, L"On (waits for the screen)");
             item(vsync, 2, L"Off (tearing allowed)");
+            hdr = view::field(Page::Display, L"HDR", 124, 293);
+            item(hdr, 0, L"Off");
+            item(hdr, 1, L"On (needs Windows' Use HDR)");
+            hdr_paper = view::field(Page::Display, L"HDR paper white", 125, 335);
+            item(hdr_paper, 0, L"Windows' SDR brightness");
+            for (int n : papers) if (n) item(hdr_paper, n, (std::to_wstring(n) + L" nits").c_str());
+            hdr_peak = view::field(Page::Display, L"HDR highlights", 126, 377);
+            item(hdr_peak, 0, L"Not raised");
+            for (int n : peaks) if (n) item(hdr_peak, n, (L"Up to " + std::to_wstring(n) + L" nits").c_str());
             // The game's own settings (game::options), each below the launcher's own on its page, with control ids
             // from 128. Returns the place of what follows them.
             auto own_settings = [](Page page, int y) {
@@ -992,50 +996,60 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                     if (game::options[i].page == page) {
                         option_fields[i] = view::field(page, game::options[i].label, 128 + static_cast<int>(i), y);
                         for (int n : {0, 1}) item(option_fields[i], game::options[i].values[n], game::options[i].labels[n]);
-                        y += 45;
+                        y += 42;
                     }
                 return y;
             };
-            // The note fills the page below the settings, however many the game has.
-            const int hint_top = own_settings(Page::Display, 402) - 1;
-            display_hint = view::label(Page::Display, L"", 376, hint_top, 562, 489 - hint_top);
+            // A page's note fills the page below its settings, however many the game has.
+            auto note = [](Page page, int top, int bottom) { return view::label(page, L"", 376, top, 562, bottom - top); };
+            display_hint = note(Page::Display, own_settings(Page::Display, 419) - 1, 489);
 
-            picture_look = view::field(Page::Picture, L"Picture look", 112, 177);
-            item(picture_look, 5, L"Sharp + smooth edges");
-            item(picture_look, 4, L"Sharp");
-            item(picture_look, 0, L"Crisp");
-            item(picture_look, 1, L"Crisp + smooth edges");
-            item(picture_look, 2, L"Soft");
-            item(picture_look, 3, L"Soft + smooth edges");
-            sharp_2d = view::field(Page::Picture, L"Text and menus", 117, 222);
+            // Graphics: how the game's picture is made
+            resolution = view::field(Page::Graphics, L"Internal resolution", 111, 125);
+            // each step adds the height of one of the game's pictures (automatic_settings)
+            for (int scale = 1; scale <= 6; ++scale) item(resolution, scale, game::picture_sizes[scale - 1]);
+            scaling_filter = view::field(Page::Graphics, L"Scaling filter", 112, 167);
+            item(scaling_filter, 5, L"Sharp + smooth edges");
+            item(scaling_filter, 4, L"Sharp");
+            item(scaling_filter, 0, L"Crisp");
+            item(scaling_filter, 1, L"Crisp + smooth edges");
+            item(scaling_filter, 2, L"Soft");
+            item(scaling_filter, 3, L"Soft + smooth edges");
+            sharp_2d = view::field(Page::Graphics, L"Text and menus", 117, 209);
             item(sharp_2d, 0, L"Soft");
             item(sharp_2d, 1, L"Sharp");
             item(sharp_2d, 2, L"Sharpest");
-            fps_counter = view::field(Page::Picture, L"FPS counter", 120, 267);
+            graphics_hint = note(Page::Graphics, own_settings(Page::Graphics, 251) + 3, 440);
+            view::label(Page::Graphics, L"During play, F1 opens the quick menu with the same settings.", 376, 446, 548, 28);
+
+            // Interface: what is drawn over the game's picture
+            fps_counter = view::field(Page::Interface, L"FPS counter", 120, 125);
             item(fps_counter, 0, L"Off");
             item(fps_counter, 1, L"Frame rates");
             item(fps_counter, 2, L"Rates and frame times");
-            hdr = view::field(Page::Picture, L"HDR", 124, 312);
-            item(hdr, 0, L"Off");
-            item(hdr, 1, L"On (needs Windows' Use HDR)");
-            hdr_paper = view::field(Page::Picture, L"HDR paper white", 125, 357);
-            item(hdr_paper, 0, L"Windows' SDR brightness");
-            for (int n : papers) if (n) item(hdr_paper, n, (std::to_wstring(n) + L" nits").c_str());
-            hdr_peak = view::field(Page::Picture, L"HDR highlights", 126, 402);
-            item(hdr_peak, 0, L"Not raised");
-            for (int n : peaks) if (n) item(hdr_peak, n, (L"Up to " + std::to_wstring(n) + L" nits").c_str());
-            view::label(Page::Picture, L"During play, F1 opens the quick menu with the same settings.", 376, 446, 548, 28);
+            button_prompts = view::field(Page::Interface, L"Button prompts", 127, 167);
+            item(button_prompts, 0, L"Automatic (as your controller)");
+            item(button_prompts, 1, L"The game's own");
+            item(button_prompts, 2, L"PlayStation");
+            item(button_prompts, 3, L"Xbox");
+            item(button_prompts, 4, L"Nintendo Switch");
+            interface_hint = note(Page::Interface, own_settings(Page::Interface, 209) + 3, 489);
+            if (has_options(Page::Audio)) audio_hint = note(Page::Audio, own_settings(Page::Audio, 125) + 3, 489);
+            if (has_options(Page::Accessibility))
+                accessibility_hint = note(Page::Accessibility, own_settings(Page::Accessibility, 125) + 3, 489);
 
-            view::label(Page::Game,
+            // Gameplay: the game's own settings first, then its saves and the keys that belong to the program
+            const int gameplay_top = own_settings(Page::Gameplay, 125);
+            view::label(Page::Gameplay,
                         L"The game saves to a " GAME_SYSTEM_W L" memory card file. F5 makes a quick save of the "
                         L"whole game and F8 loads it.",
-                        376, 132, 548, 62);
-            saves_button = view::button(Page::Game, L"Open saves folder", 123, 375, 206, 222, 38);
-            view::label(Page::Game,
-                        L"During play:  F1 quick menu  ·  F2 picture look  ·  F5 quick save  ·  F8 quick load\n"
+                        376, gameplay_top + 7, 548, 62);
+            saves_button = view::button(Page::Gameplay, L"Open saves folder", 123, 375, gameplay_top + 81, 222, 38);
+            view::label(Page::Gameplay,
+                        L"During play:  F1 quick menu  ·  F2 next scaling filter  ·  F5 quick save  ·  F8 quick load\n"
                         L"F9 problem report  ·  F11 or Alt+Enter full screen",
-                        376, 268, 548, 62);
-            game_hint = view::label(Page::Game, L"", 376, 421, 548, 35);
+                        376, gameplay_top + 143, 562, 62);
+            game_hint = view::label(Page::Gameplay, L"", 376, 421, 548, 35);
 
             // below the two device cards drawn at the top of the page (launcher_view::input_devices)
             constexpr int controls_top = view::device_cards_bottom + 16;
@@ -1043,19 +1057,13 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             item(dead_zone, 0, L"The game's own");
             for (int z : zones)
                 if (z) item(dead_zone, z, (std::to_wstring(z) + L"%").c_str());
-            button_prompts = view::field(Page::Controls, L"Button prompts", 127, controls_top + 45);
-            item(button_prompts, 0, L"Automatic (as your controller)");
-            item(button_prompts, 1, L"The game's own");
-            item(button_prompts, 2, L"PlayStation");
-            item(button_prompts, 3, L"Xbox");
-            item(button_prompts, 4, L"Nintendo Switch");
-            const int controls_more = own_settings(Page::Controls, controls_top + 90) - (controls_top + 90);
+            const int controls_more = own_settings(Page::Controls, controls_top + 42) - (controls_top + 42);
             view::label(Page::Controls,
                         L"A controller works as soon as it is plugged in. Edit keys opens keys.ini, where each button "
                         L"of the game's controller has its keys and mouse buttons.",
-                        376, controls_top + controls_more + 92, 562, 42);
-            keys_button = view::button(Page::Controls, L"Edit keys…", 108, 375, controls_top + controls_more + 142, 240, 40);
-            controls_hint = view::label(Page::Controls, L"", 632, controls_top + controls_more + 152, 306, 24);
+                        376, controls_top + controls_more + 44, 562, 42);
+            keys_button = view::button(Page::Controls, L"Edit keys…", 108, 375, controls_top + controls_more + 94, 240, 40);
+            controls_hint = view::label(Page::Controls, L"", 632, controls_top + controls_more + 104, 306, 24);
 
             change_folder = view::button(Page::Build, L"Choose installation folder…", 107, 375, 140, 270, 38);
             alternate_disc = view::button(Page::Build, game::editions.empty() ? L"Set up from disc…" : L"Set up from disc or patch…", 151, 653, 140, 285, 38);
@@ -1128,7 +1136,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             break;
         case WM_COMMAND:
-            if (LOWORD(wp) >= view::Home && LOWORD(wp) <= view::Picture) {
+            if (LOWORD(wp) >= view::Home && LOWORD(wp) <= view::Build) {
                 show_page(LOWORD(wp));
                 return 0;
             }

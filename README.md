@@ -99,20 +99,29 @@ The standalone launcher updates itself. It checks once a day, or when you click 
 
 With the game and launcher closed, back up `Memory Cards\mmx7.ps2`, `keys.ini` and `states`. To move a Portable installation, move the whole folder and reopen **Mega Man X7 Recomp.exe**. To uninstall it, back up `Data` outside that folder first, then delete the folder. For Standard, remove the dedicated install folder and its Start menu shortcut. Your account retains the player data.
 
-## Graphics
+## Display and graphics
 
-Choose the settings in the launcher's **Graphics** page, or press **F1** during play to open the quick menu over the paused game. Both write the same lines of `keys.ini`.
+Choose the settings in the launcher's **Display**, **Graphics** and **Interface** pages, or press **F1** during play to open the quick menu over the paused game. Both write the same lines of `keys.ini`.
 
-- **Resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
+**Display**: how the picture reaches your screen.
+
+- **Window mode** opens the game in a window or fullscreen. **F11** or **Alt+Enter** switches during play.
 - **Frame rate** shows pictures made between the game's own 60 a second, for 120, 180 or 240 pictures a second on a screen that refreshes that fast. The game itself runs at its original speed. Original turns this off.
-- **Motion blur** The game draws a half-height picture for each half of an interlaced TV picture. On, the default, blends each with the one before, as a TV showed them, which leaves a faint trail behind whatever moves. Off shows each as it is, so whatever moves stays sharp. **F1** switches it during play.
-- **Picture look** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** steps through the looks during play.
-- **Text and menus** sets how sharply the 2D parts are drawn above 1×.
 - **Aspect ratio** chooses the console's 4:3 picture, **Widescreen (16:9)** or **Ultrawide**, which fills the window or screen up to 32:9. See [Widescreen](#widescreen) below. **F1** switches it during play.
 - **VSync** sets how pictures wait for the screen. **Fast** shows the newest picture at each refresh, with no tearing and no waiting. **On** makes every picture wait for a refresh. **Off** shows each picture at once, and a tear line can show.
-- **FPS counter** shows two rates in the top left corner: the pictures shown on the screen (amber) and the game's own frames (green). **Rates and frame times** adds a graph of the time between the last pictures.
 - **HDR** shows the game on an HDR screen. It needs **Use HDR** turned on for the screen in Windows (**Settings → System → Display**). **HDR paper white** is how bright ordinary white is, and **HDR highlights** lets the brightest parts of the picture, such as shots, flashes and glows, rise above it.
-- **Window mode** opens the game in a window or fullscreen. **F11** or **Alt+Enter** switches during play.
+
+**Graphics**: how the game's picture is made.
+
+- **Internal resolution** draws the game at 1 to 6 times the console's own resolution. The game draws 224 lines a picture, half of an interlaced TV picture, so 2× has all 448 lines the console shows, 4× suits a 720p screen, 5× a 1080p screen and 6× a 1440p screen or larger. The launcher picks the one that fits your screen when it first sets up the game.
+- **Scaling filter** chooses how the picture is enlarged to the window: sharp, crisp or soft, each with or without smoothed edges. **F2** switches to the next filter during play, going round all six.
+- **Text and menus** sets how sharply the 2D parts are drawn above 1×.
+- **Motion blur**: the game draws a half-height picture for each half of an interlaced TV picture. On, the default, blends each with the one before, as a TV showed them, which leaves a faint trail behind whatever moves. Off shows each as it is, so whatever moves stays sharp. **F1** switches it during play.
+
+**Interface**: what is drawn over the picture.
+
+- **FPS counter** shows two rates in the top left corner: the pictures shown on the screen (amber) and the game's own frames (green). **Rates and frame times** adds a graph of the time between the last pictures.
+- **Button prompts** chooses the icons of the game's Button Settings screen; see [Controls](#controls).
 
 ### Widescreen
 
@@ -128,7 +137,7 @@ The widened view comes from nemesis2000's widescreen patch in PCSX2's community 
 
 A controller works as soon as it is plugged in; its buttons are those of the PlayStation pad in the same places. If a stick drifts, raise **Controls → Stick dead zone** in the launcher, or **Stick dead zone** in the quick menu.
 
-**Button prompts** chooses the button icons of the game's Button Settings screen: **PlayStation** (Cross, Circle, Square, Triangle), **Xbox** (A, B, X, Y), **Nintendo Switch** (B, A, Y, X, in the same places as the Xbox letters' buttons) or **The game's own**. **Automatic**, the default, follows the controller in port 1 and keeps the game's own icons with a keyboard. The icons are drawn sharply at the game's resolution from Kenney's Input Prompts (CC0). Set it in the launcher's **Controls** page or the quick menu.
+**Button prompts** chooses the button icons of the game's Button Settings screen: **PlayStation** (Cross, Circle, Square, Triangle), **Xbox** (A, B, X, Y), **Nintendo Switch** (B, A, Y, X, in the same places as the Xbox letters' buttons) or **The game's own**. **Automatic**, the default, follows the controller in port 1 and keeps the game's own icons with a keyboard. The icons are drawn sharply at the game's resolution from Kenney's Input Prompts (CC0). Set it in the launcher's **Interface** page or the quick menu.
 
 The keyboard and mouse stand for the pad's buttons as follows.
 
@@ -146,7 +155,7 @@ The keyboard and mouse stand for the pad's buttons as follows.
 | Start | Esc |
 | Select | Tab, Backspace |
 
-Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** picture look, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu.
+Press **F1** and choose **Keys** to see or change them during play, or use **Controls → Edit keys…** in the launcher to open `keys.ini`. The function keys belong to the program: **F1** quick menu, **F2** next scaling filter, **F5** quick save, **F8** quick load, **F9** problem report, **F11** or **Alt+Enter** fullscreen. On a controller, hold Select and press Start for the quick menu.
 
 ## Known limitations
 

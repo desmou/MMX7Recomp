@@ -211,8 +211,8 @@ class EmbeddedSource(unittest.TestCase):
         keymap = (ROOT / package.VENDORED / "host/keymap.cpp").read_text(encoding="utf-8")
         self.assertIn('name == "motionblur"', keymap)
         (blur,) = [o for o in package.GAME["options"] if o["name"] == "motion_blur"]
-        self.assertEqual((blur["page"], blur["default"]), ("Display", "on"))
-        self.assertIn('Option{"motionblur", "motion_blur", L"--motion-blur", L"Motion blur", launcher_view::Page::Display, 1,',
+        self.assertEqual((blur["page"], blur["default"]), ("Graphics", "on"))
+        self.assertIn('Option{"motionblur", "motion_blur", L"--motion-blur", L"Motion blur", launcher_view::Page::Graphics, 1,',
                       shared.header())
         self.assertIn("half-height picture", (ROOT / "scripts/keys.ini").read_text(encoding="utf-8"))
         setting = next(s for s in json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))["settings"] if s["id"] == "motion_blur")
@@ -234,7 +234,7 @@ class EmbeddedSource(unittest.TestCase):
         launcher = shared.windows()
         self.assertIn("constexpr int controls_top = view::device_cards_bottom + 16;", launcher)
         placed = [s for s in launcher.split(";") if "view::" in s and "(Page::Controls," in s]
-        self.assertEqual(len(placed), 5)
+        self.assertEqual(len(placed), 4)  # stick dead zone, the note, Edit keys and its hint (Button prompts is on Interface)
         for statement in placed:
             self.assertIn("controls_top", statement)
         self.assertIn("270, device_cards_bottom - 132);", shared.view())

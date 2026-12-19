@@ -21,7 +21,8 @@
     "ultrawide": true,
     "sizes": ["1× (original)", "2× (480p)", "3×", "4× (720p)", "5× (1080p)", "6× (1440p and above)"]
   },
-  "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their shape. Motion blur off shows each of the game's half-height pictures as it is.",
+  "display_hint": "Widescreen and Ultrawide (up to 32:9) show more of each stage; text, menus and the status display keep their shape.",
+  "graphics_hint": "Motion blur off shows each of the game's half-height pictures as it is.",
   "disc_formats": ["iso"],
   "build_time": "a few minutes",
   "editions": [
@@ -31,7 +32,7 @@
     {
       "name": "motion_blur",
       "label": "Motion blur",
-      "page": "Display",
+      "page": "Graphics",
       "default": "on",
       "menu": "motion blur",
       "choices": [
