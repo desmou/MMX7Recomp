@@ -52,8 +52,7 @@ Don't put the setting on a wrong tab to save room. Then check the page in pictur
   console's behaviour.
 - The same name everywhere the setting appears: the launcher, the in-game quick menu (F1), the message a key shows,
   `keys.ini` and its comments, the game's README and `recomplauncher.json`. A key that steps through the choices is
-  named for the step: "F2 next scaling filter". (The runtime's quick menu and messages still say "Picture look",
-  "Resolution" and "Picture shape" until the runtime takes the new words.)
+  named for the step: "F2 next scaling filter".
 
 ## Adding a setting
 

@@ -50,7 +50,7 @@ $app for Linux
   $(basename "$0") folders     show where the game, saves and logs are
   $(basename "$0") shortcut    add the game to the applications menu ($(basename "$0") shortcut --remove takes it away)
 
---portable keeps the game and saves in a Data folder beside this launcher. In play, F1 opens the quick menu (resolution,
+--portable keeps the game and saves in a Data folder beside this launcher. In play, F1 opens the quick menu (internal resolution,
 @@QUICK_MENU@@), F11 switches fullscreen, F5 and F8 quick save and load.
 EOF
 }

@@ -264,8 +264,8 @@ def option_flag(option):
 def tokens(profile):
     """The @@NAME@@ values of the templates."""
     options = profile["options"]
-    # the quick menu's settings after "resolution," which ends a line of the Linux launcher's help
-    menu = ["frame rate", "picture look", "widescreen"] + [o["menu"] for o in options if "menu" in o] + ["keys"]
+    # the quick menu's settings after "internal resolution," which ends a line of the Linux launcher's help
+    menu = ["frame rate", "scaling filter", "aspect ratio"] + [o["menu"] for o in options if "menu" in o] + ["keys"]
     cases = "".join(f'\n    {option_flag(o)}) case "$value" in on|off) set_key {o["name"]} "$value" ;; *) return 1 ;; esac ;;'
                     for o in options)
     values = {key.upper(): profile[key] for key in TEXT}
