@@ -1,8 +1,8 @@
 # src/ps2-native-recomp is this tagged version of the fork, taken whole by scripts/update_runtime.py and not edited
 # here: fix the runtime in the fork, tag it, and take the new tag. tests/test_runtime_copy.py checks the folder.
 repository https://github.com/desmou/ps2-native-recomp
-tag desmou-2026.12.14.6
-commit e9bc57993721c4b6c7c55a465a31d473b12feffd
+tag desmou-2026.12.14.7
+commit 6a6519ae558e2fd14293177e18a96c7bd4c510ff
 
 f3ea654977b0e4ff545af6c58c34401f933603c400d6a465d2bd3dd4377f40b6  CMakeLists.txt
 8b0e5c442c2875ef8f743c0cbaab71cadce9dc7d292f8c039a31e5ac2d8ba507  LICENSE
@@ -201,7 +201,7 @@ af1c1fea14db94c72f250fd1d750862ce679bebed26fe96008f1cb26114999cd  scripts/mkiso.
 815f386d188fcdd5d30618692412e61cfe2cd14d4136ae7715c9aa05a379f9a1  scripts/play.py
 5d62e3bb5c527207822f9771ab40dd335759378c77f34dfd8e1049d26a3769d5  scripts/pnach.py
 ceb0cdb86ca29aec0b314cc7ac775f7991ac1f64e5d494b103f960170b0f4cf1  scripts/port.sh
-492ac900deabb0eaa7b628c3f62e8a0636d500e63917cb40ec828ea451e23104  scripts/portable.ps1
+9aedced0c86eda56652024c07bd04afce743f93d266ed3168a400437a8389a29  scripts/portable.ps1
 b0424a84afd5375edbe144ae9990a43a499c8e5a4c742fe1a5573ecd2b7e2183  scripts/programs.py
 24fe2b1297bb6d1985a83893627d53b7fd1899f6f7484186a3824ca69ee2423a  scripts/ps2tools.py
 04c233b1fa33f06323e93703032a2e3215c7607a263d42e86464efd93ec462a3  scripts/replay.py
