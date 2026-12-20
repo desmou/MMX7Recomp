@@ -31,13 +31,16 @@ The Home button changes to **Play** when the game is ready. After playing and sa
 
 ```text
 Mega Man X7 Recomp.exe
+portable.txt               Marks the folder as Portable
 Data/
   Installations/           Built game
   Tools/                   Compiler and build tools
+  Source/                  The launcher's own files, unpacked from it
   Memory Cards/mmx7.ps2    Memory card
   keys.ini                 Keys and graphics settings
+  launcher.ini             The launcher's window setting
   states/                  Quick saves
-  logs/                    The game's logs
+  logs/                    The launcher's and the game's logs
 ```
 
 ### 3. Play
@@ -67,7 +70,7 @@ Report problems that happen only in N's Edition here too; problems of the mod it
 
 ### Linux
 
-The Linux version is experimental: it has no window of its own yet, and is set up and started from a terminal or the applications menu. It needs an x64 PC with a Vulkan graphics driver, about 2 GB free beyond your disc image, and these packages:
+The Linux version is experimental. Its launcher is one program with the same pages and settings as the Windows launcher, which also answers commands in a terminal. It needs an x64 PC with glibc 2.35 or newer, an X11 desktop (or Wayland with XWayland), a Vulkan graphics driver, about 2 GB free beyond your disc image, and these packages for building the game:
 
 | Distribution | Install command |
 | --- | --- |
@@ -75,29 +78,31 @@ The Linux version is experimental: it has no window of its own yet, and is set u
 | Fedora | `sudo dnf install clang cmake ninja-build python3 SDL2-devel pkgconf curl unzip vulkan-loader mesa-vulkan-drivers` |
 | Arch | `sudo pacman -S --needed clang cmake ninja python sdl2 pkgconf curl unzip vulkan-icd-loader` |
 
-The compiler must be clang 17 or newer; Ubuntu 22.04 and Debian 12 need clang-18 and libc++-18-dev from apt.llvm.org. Then unpack **Mega-Man-X7-Recomp-vX.Y.Z-Linux-x64.tar.gz** and run, in the unpacked folder:
+The compiler must be clang 17 or newer; Ubuntu 22.04 and Debian 12 need clang-18 and libc++-18-dev from apt.llvm.org. Then unpack **Mega-Man-X7-Recomp-vX.Y.Z-Linux-x64.tar.gz** and open **mega-man-x7-recomp** in the unpacked folder. Choose your disc image, then **Install** (the launcher goes to `~/.local/bin` and the applications menu, the game and saves to `~/.local/share/mega-man-x7-recomp`) or **Keep it here** (a `Data` folder beside the launcher). In a terminal the same is:
 
 ```sh
-./mega-man-x7-recomp setup ~/Games/Mega-Man-X7-USA.iso
-./mega-man-x7-recomp
+./mega-man-x7-recomp setup ~/Games/Mega-Man-X7-USA.iso      # add --portable to keep it here
+./mega-man-x7-recomp play
 ```
 
-Setup checks the disc as on Windows, lists any missing package with the command that installs it, builds the game and adds **Mega Man X7 Recomp** to the applications menu. `--portable` keeps the game and saves in a `Data` folder beside the launcher instead of `~/.local/share/mega-man-x7-recomp`. `./mega-man-x7-recomp help` lists the other commands. The Linux version has not been tested yet. HDR is not available on Linux.
+Setup checks the disc as on Windows, lists any missing package with the command that installs it and builds the game. `./mega-man-x7-recomp help` lists the other commands. The Linux version has only been tried in WSL on Windows 11, with its software Vulkan driver. HDR is not available on Linux.
 
 ### Updating
 
-The standalone launcher updates itself. It checks once a day, or when you click **Build & updates → Check for Updates…**, shows the release notes, and downloads and installs the new launcher after verifying it against the project's update key. The new version then rebuilds the game from the disc image your installation kept. Your memory card, quick saves and settings stay. Clear **Check for launcher updates automatically** to turn the daily check off.
+The standalone launcher updates itself. It checks once a day, or when you click **Build & updates → Check for Updates…**, shows the release notes, and downloads and installs the new launcher after verifying it against the project's update key. If the new version changes the game itself, it rebuilds the game from the disc image your installation kept. Your memory card, quick saves and settings stay. Clear **Check for launcher updates automatically** to turn the daily check off.
+
+The first start after an update from 0.1.4 or earlier tidies a Standard installation in the default folder: the built game and its tools move from `%LOCALAPPDATA%\Programs\Mega Man X7 Recomp\Data` to `%LOCALAPPDATA%\Mega Man X7 Recomp`, and a link is left in their place for the earlier launcher. Your saves do not move. The launcher says once where things went, and `logs\moved.log` lists each step.
 
 ## Saves and removal
 
-| Mode | Player data folder |
-| --- | --- |
-| Standard | `%APPDATA%\Mega Man X7 Recomp\` |
-| Portable | `Data\` inside the chosen installation folder |
-| RecompLauncher | `recompdata\` in the library folder |
-| Linux | `~/.local/share/mega-man-x7-recomp/`, or `Data/` beside a portable launcher |
+| Mode | Player data folder | Built game, tools and logs |
+| --- | --- | --- |
+| Standard | `%APPDATA%\Mega Man X7 Recomp\` | `%LOCALAPPDATA%\Mega Man X7 Recomp\` (or `Data\` in a folder you chose) |
+| Portable | `Data\` inside the chosen installation folder | the same |
+| RecompLauncher | `recompdata\` in the library folder | the same |
+| Linux | `~/.local/share/mega-man-x7-recomp/`, or `Data/` beside a portable launcher | the same |
 
-With the game and launcher closed, back up `Memory Cards\mmx7.ps2`, `keys.ini` and `states`. To move a Portable installation, move the whole folder and reopen **Mega Man X7 Recomp.exe**. To uninstall it, back up `Data` outside that folder first, then delete the folder. For Standard, remove the dedicated install folder and its Start menu shortcut. Your account retains the player data.
+With the game and launcher closed, back up `Memory Cards\mmx7.ps2`, `keys.ini` and `states` (for N's Edition also `Memory Cards\mmx7_ns.ps2` and the `N's Edition` folder). To move a Portable installation, move the whole folder and reopen **Mega Man X7 Recomp.exe**. To uninstall it, back up `Data` outside that folder first, then delete the folder. For Standard, delete the installation folder (`%LOCALAPPDATA%\Programs\Mega Man X7 Recomp` unless you chose another), `%LOCALAPPDATA%\Mega Man X7 Recomp` and the Start menu shortcut. Your account retains the player data.
 
 ## Display and graphics
 
